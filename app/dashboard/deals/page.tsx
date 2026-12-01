@@ -47,8 +47,10 @@ export default async function DealsPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="arth-main ui-deals">
-      <h1 className="arth-page-title">Deals</h1>
-      <p className="arth-page-sub">Track next actions and record outcomes for qualified leads.</p>
+      <header className="ui-desk-heading">
+        <h1 className="arth-page-title">Deals</h1>
+        <p className="arth-page-sub">Track next actions and record outcomes for qualified leads.</p>
+      </header>
       {from && !current && <section className="mt-6" aria-labelledby="new-deal">
         <h2 className="arth-section-title" id="new-deal">New deal</h2>
         {report && review?.decision === 'qualified' ? <>

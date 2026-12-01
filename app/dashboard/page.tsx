@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { DeskIcon } from "@/components/DeskIcon";
 import { useRouter } from 'next/navigation';
 import { isResearchActive } from '@/shared/status.js';
 import Link from "next/link";
@@ -12,59 +13,17 @@ import { EvidenceRule } from "@/components/EvidenceRule";
 
 // ── Shared UI Elements (Sparkline, MetricCard, etc.) ─────────
 
-function Sparkline({ data = [], color = "#C4922A", height = 36 }: { data?: number[]; color?: string; height?: number }) {
-  if (!data.length) return null;
-  const w = 120, h = height;
-  const max = Math.max(...data, 1);
-  const pts = data
-    .map((v: number, i: number) => `${data.length === 1 ? w / 2 : (i / (data.length - 1)) * w},${h - (v / max) * h}`)
-    .join(" ");
+function MetricCard({ label, value, series = [] }: { label: string; value: number | null; series?: number[] }) {
+  const max = Math.max(...series, 1);
+  const points = series.map((count, index) => `${index},${28 - (count / max) * 24}`).join(" ");
   return (
-    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} fill="none">
-      <polyline
-        points={pts}
-        stroke={color}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-        style={{ strokeDasharray: 300, strokeDashoffset: 300, animation: "drawLine 1.4s ease forwards" }}
-      />
-    </svg>
-  );
-}
-
-function AnimatedNumber({ value = 0, duration = 1200 }: { value?: number; duration?: number }) {
-  const [display, setDisplay] = useState(0);
-  useEffect(() => {
-    if (value === undefined || value === null) return;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const p = Math.min((now - start) / duration, 1);
-      setDisplay(Math.floor(p * value));
-      if (p < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }, [value, duration]);
-  return <span>{display}</span>;
-}
-
-function MetricCard({ label, value, trend, trendLabel, spark, sparkColor, delay = 0 }: { label: string; value: number | null; trend: number; trendLabel: number | null; spark: number[]; sparkColor: string; delay?: number }) {
-  const isUp = trend > 0;
-  const isFlat = trend === 0;
-  return (
-    <div className="arth-card" style={{ animationDelay: `${delay}ms`, animation: "fadeSlideUp 0.5s ease both" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <span className="arth-label">{label}</span>
-        <span className="arth-badge" style={{
-            color: isFlat ? "var(--c-muted)" : isUp ? "var(--c-success)" : "var(--c-danger)",
-            background: isFlat ? "var(--c-border)" : isUp ? "var(--c-success-bg)" : "var(--c-danger-bg)",
-        }}>
-          {trendLabel == null ? "Last 30 days" : `${isFlat ? "→" : isUp ? "↑" : "↓"} ${Math.abs(trendLabel)}%`}
-        </span>
-      </div>
-      <div className="arth-metric-value">{value == null ? "—" : <AnimatedNumber value={value} />}</div>
-      <div style={{ marginTop: 8 }}><Sparkline data={spark} color={sparkColor} /></div>
+    <div className="arth-card">
+      <span className="arth-label">{label}</span>
+      <div className="arth-metric-value">{value ?? "—"}</div>
+      {series.length > 1 && <svg aria-label={`${label}, daily trend over the last 30 days`} role="img"
+        viewBox={`0 0 ${series.length - 1} 32`} preserveAspectRatio="none" className="ui-metric-trend">
+        <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>}
     </div>
   );
 }
@@ -264,7 +223,7 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
         {/* Toolbar */}
         <div className="arth-toolbar">
           <div style={{ position: 'relative' }}>
-            <span className="material-symbols-outlined" style={{ position: 'absolute', left: 12, top: 9, fontSize: 16, color: 'var(--c-muted)' }}>search</span>
+            <DeskIcon name="search" style={{ position: 'absolute', left: 12, top: 9, fontSize: 16, color: 'var(--c-muted)' }} />
             <input 
               type="text" 
               placeholder="Search companies..."
@@ -284,8 +243,8 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
           <div style={{ flex: 1 }} />
 
           <div className="arth-toolbar-toggle">
-            <button aria-label="List view" aria-pressed={viewMode === 'list'} className={viewMode === 'list' ? 'active' : ''} onClick={() => setViewMode('list')}><span className="material-symbols-outlined" aria-hidden="true">view_list</span></button>
-            <button aria-label="Grid view" aria-pressed={viewMode === 'grid'} className={viewMode === 'grid' ? 'active' : ''} onClick={() => setViewMode('grid')}><span className="material-symbols-outlined" aria-hidden="true">grid_view</span></button>
+            <button aria-label="List view" aria-pressed={viewMode === 'list'} className={viewMode === 'list' ? 'active' : ''} onClick={() => setViewMode('list')}><DeskIcon name="view_list" /></button>
+            <button aria-label="Grid view" aria-pressed={viewMode === 'grid'} className={viewMode === 'grid' ? 'active' : ''} onClick={() => setViewMode('grid')}><DeskIcon name="grid_view" /></button>
           </div>
         </div>
 
@@ -305,7 +264,7 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
             <h2 className="arth-empty-headline">No leads yet</h2>
             <p className="arth-empty-sub">Submit your first company URL to generate an intelligence report.</p>
             <Link href="/form" className="ui-button" style={{ marginTop: 16 }}>
-              Submit a Lead <span className="material-symbols-outlined" style={{ fontSize: 16 }}>arrow_forward</span>
+              Submit a Lead <DeskIcon name="arrow_forward" style={{ fontSize: 16 }} />
             </Link>
           </div>
         ) : (
@@ -358,11 +317,11 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
                 <div className="arth-lead-actions">
                   {lead.status === 'done' && (
                     <TooltipWrapper content="Download PDF">
-                      <a href={`/api/leads/${lead.id}/download`} aria-label={`Download report for ${lead.companyName}`} download onClick={e => e.stopPropagation()} className="arth-icon-btn"><span className="material-symbols-outlined" aria-hidden="true">download</span></a>
+                      <a href={`/api/leads/${lead.id}/download`} aria-label={`Download report for ${lead.companyName}`} download onClick={e => e.stopPropagation()} className="arth-icon-btn"><DeskIcon name="download" /></a>
                     </TooltipWrapper>
                   )}
                   <TooltipWrapper content="Delete">
-                    <button aria-label={`Delete report for ${lead.companyName}`} onClick={(e) => handleDelete(lead.id, e)} className="arth-icon-btn arth-danger-hover"><span className="material-symbols-outlined" aria-hidden="true">delete</span></button>
+                    <button aria-label={`Delete report for ${lead.companyName}`} onClick={(e) => handleDelete(lead.id, e)} className="arth-icon-btn arth-danger-hover"><DeskIcon name="delete" /></button>
                   </TooltipWrapper>
                 </div>
               </motion.div>
@@ -390,7 +349,7 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
                     <div style={{ fontSize: 11, color: 'var(--c-muted)', marginTop: 2 }}>{selectedLead.website}</div>
                   </div>
                 </div>
-                <button aria-label="Close lead details" className="arth-close-btn" onClick={() => setSelectedLeadId(null)}><span className="material-symbols-outlined" aria-hidden="true">close</span></button>
+                <button aria-label="Close lead details" className="arth-close-btn" onClick={() => setSelectedLeadId(null)}><DeskIcon name="close" /></button>
               </div>
               
               <div className="arth-panel-body">
@@ -478,7 +437,7 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
                     {selectedLead.insights?.visualIntelligence && (
                       <div className="arth-panel-block">
                         <div className="arth-label" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--c-accent)' }}>
-                          <span className="material-symbols-outlined" style={{ fontSize: 16 }}>visibility</span> Visual Intelligence
+                          <DeskIcon name="visibility" style={{ fontSize: 16 }} /> Visual Intelligence
                         </div>
                         <ul className="arth-insight-list">
                           <li style={{ marginBottom: 12 }}>
@@ -505,7 +464,7 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
                         <div style={{ marginTop: '1.5rem' }}>
                           <details className="arth-reasoning-collapsible" style={{ background: 'var(--ui-inset)', border: '1px solid var(--ui-rule)', borderRadius: 2, padding: '12px' }}>
                             <summary style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--ui-ink)', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>psychology</span>
+                              <DeskIcon name="psychology" style={{ fontSize: '16px' }} />
                               Recommendation rationale
                             </summary>
                             <div style={{ marginTop: '12px', fontSize: '0.8rem', color: 'var(--ui-muted)', lineHeight: 1.6 }}>
@@ -554,9 +513,9 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
             <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
               <span className="arth-bulk-count">{selectedRows.size} leads selected</span>
               <div style={{ width: 1, height: 24, background: 'var(--c-border-strong)' }} />
-              <button className="arth-btn-secondary arth-bulk-btn"><span className="material-symbols-outlined">download</span> Download All</button>
-              <button className="arth-btn-secondary arth-bulk-btn"><span className="material-symbols-outlined">csv</span> Export CSV</button>
-              <button className="arth-btn-error arth-bulk-btn"><span className="material-symbols-outlined">delete</span> Delete Selected</button>
+              <button className="arth-btn-secondary arth-bulk-btn"><DeskIcon name="download" /> Download All</button>
+              <button className="arth-btn-secondary arth-bulk-btn"><DeskIcon name="csv" /> Export CSV</button>
+              <button className="arth-btn-error arth-bulk-btn"><DeskIcon name="delete" /> Delete Selected</button>
             </div>
           </motion.div>
         )}
@@ -613,9 +572,9 @@ export default function Dashboard() {
 
   // Map Data
   const stats = useMemo(() => {
-    const totalLeads = analytics?.overview?.totalLeads || 0;
-    const generated = analytics?.overview?.generated || 0;
-    const failed = analytics?.overview?.failed || 0;
+    const totalLeads = analytics?.overview?.totalLeads ?? null;
+    const generated = analytics?.overview?.generated ?? null;
+    const failed = analytics?.overview?.failed ?? null;
     const avgScore = analytics?.overview?.avgReportScore ?? null;
     return { totalLeads, generated, avgScore, failed };
   }, [analytics]);
@@ -647,22 +606,18 @@ export default function Dashboard() {
   const reviewedAlerts = (qualification?.qualified ?? 0) + (qualification?.rejected ?? 0);
   const sampleQualification = analytics?.sampleQualification;
 
-  const sparkBlue = analytics?.sparks?.leads || [];
-  const sparkGreen = analytics?.sparks?.generated || [];
-  const sparkPurple: number[] = [];
-  const sparkRed = analytics?.sparks?.failed || [];
+  const series = analytics?.sparks;
 
   return (
     <>
 
         <main className="arth-main">
-          {/* Page header */}
-          <div style={{ animation: "fadeSlideUp 0.4s ease both" }}>
+          <header className="ui-desk-heading">
             <h1 className="arth-page-title">{active === "analytics" ? "Research workspace" : "Leads & Reports"}</h1>
             <p className="arth-page-sub">
-              {active === "analytics" ? "Review inbound research, report delivery, and lead activity." : "Manage inbound submissions and view generated intelligence reports."}
+              {active === "analytics" ? "Inbound requests, reports, and lead activity over the last 30 days." : "Inspect a request, open its report, and decide the next action."}
             </p>
-          </div>
+          </header>
 
           <div className="ui-workspace-controls">
             <div className="ui-workspace-tabs" role="group" aria-label="Workspace views">
@@ -677,10 +632,10 @@ export default function Dashboard() {
             <>
               {/* Metric cards */}
               <div className="arth-grid-4 ui-workspace-metrics">
-                <MetricCard label="Total Leads"         value={stats.totalLeads} trend={0} trendLabel={null} spark={sparkBlue}   sparkColor="#4A7AB5" delay={0}   />
-                <MetricCard label="Reports Generated"   value={stats.generated}  trend={0} trendLabel={null}  spark={sparkGreen}  sparkColor="#5B8A4A" delay={80}  />
-                <MetricCard label="Avg Score"            value={stats.avgScore}   trend={0} trendLabel={null}  spark={sparkPurple} sparkColor="#9B7FD4" delay={160} />
-                <MetricCard label="Failed Pipelines"     value={stats.failed}     trend={0} trendLabel={null}  spark={sparkRed}    sparkColor="#C4422A" delay={240} />
+                <MetricCard label="Inbound leads" value={stats.totalLeads} series={series?.leads} />
+                <MetricCard label="Reports generated" value={stats.generated} series={series?.generated} />
+                <MetricCard label="Average report score" value={stats.avgScore} />
+                <MetricCard label="Failed reports" value={stats.failed} series={series?.failed} />
               </div>
 
               {/* Strip */}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { DeskIcon } from "@/components/DeskIcon";
 import Link from "next/link";
 import type { DiscoveryRecord } from "@/lib/ui-types";
 import { formatDistanceToNow } from "date-fns";
@@ -120,14 +121,13 @@ export default function DiscoverPage() {
   return (
     <main className="arth-main ui-discovery">
         
-        {/* Left Column: Form & History */}
-        <div className="ui-discovery-controls">
-          <div>
+          <header className="ui-desk-heading">
             <h1 className="arth-page-title">Lead Discovery</h1>
             <p className="arth-page-sub">Find companies by industry, region, and public signals.</p>
             <Link href="/dashboard/discover/catalogue" className="underline underline-offset-4">Open CSV catalogue</Link>
-          </div>
+          </header>
 
+        <div className="ui-discovery-controls">
           <div className="arth-card">
             <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>New Discovery Run</h3>
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -210,7 +210,7 @@ export default function DiscoverPage() {
                        <div className="arth-lead-main-info" style={{ minWidth: 200 }}>
                          <div className="arth-lead-name" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                            {company.name}
-                           {company.domain && <a href={`https://${company.domain}`} aria-label={`Open ${company.name} website`} target="_blank" rel="noreferrer" style={{ color: 'var(--c-muted)', fontSize: 14 }}><span className="material-symbols-outlined" aria-hidden="true" style={{ fontSize: 14 }}>open_in_new</span></a>}
+                           {company.domain && <a href={`https://${company.domain}`} aria-label={`Open ${company.name} website`} target="_blank" rel="noreferrer" style={{ color: 'var(--c-muted)', fontSize: 14 }}><DeskIcon name="open_in_new" style={{ fontSize: 14 }} /></a>}
                          </div>
                          <div className="arth-lead-meta">{company.domain} • via {company.source.replace('_', ' ')}</div>
                        </div>
@@ -240,7 +240,7 @@ export default function DiscoverPage() {
                        
                        {company.status === 'researched' || company.status === 'queued' ? (
                          <div style={{ marginLeft: 16, display: 'grid', gap: 6 }}>
-                           <Link href="/dashboard" className="arth-icon-btn" aria-label="View reports"><span className="material-symbols-outlined">analytics</span></Link>
+                           <Link href="/dashboard" className="arth-icon-btn" aria-label="View reports"><DeskIcon name="analytics" /></Link>
                            {company.companyId && <button type="button" className="arth-btn-secondary"
                              aria-label={`Shortlist ${company.name}`}
                              disabled={!shortlist || shortlistSaving || shortlistedCompanyIds.has(company.companyId)}

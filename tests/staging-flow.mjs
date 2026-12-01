@@ -234,6 +234,9 @@ try {
     await page.waitForSelector('.ui-form');
     assert.ok(!(await page.$eval('body', node => node.innerText)).includes('Starting focus:'));
     await page.goto(base, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.ui-theme:not(:disabled)');
+    await page.click('button[aria-controls="signal-content"]:last-child');
+    await page.waitForFunction(() => document.querySelector('#signal-content')?.textContent.includes('next call'));
     const heroImage = '[class*="heroImage"] > div';
     const dossierSheets = '[class*="dossierMotion"] > div';
     await page.waitForFunction(selector => getComputedStyle(document.querySelector(selector)).transform !== 'none', {}, dossierSheets);
@@ -306,8 +309,8 @@ try {
     await page.click('button[type="submit"]');
     await page.waitForFunction(() => location.pathname === '/dashboard', { timeout: 60000 });
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains('dark')), !wasDark);
-    await page.waitForSelector('.ui-workspace-footer button', { timeout: 60000 });
-    await page.click('.ui-workspace-footer button');
+    await page.waitForSelector('form[action="/api/auth/logout"] button', { timeout: 60000 });
+    await page.click('form[action="/api/auth/logout"] button');
     await page.waitForFunction(() => location.pathname === '/login', { timeout: 30000 });
     pass('Browser sign-in, inline credential errors, theme persistence, and sign-out work through the actual forms');
     let polls = 0;

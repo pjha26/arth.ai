@@ -32,8 +32,10 @@ export default async function NeedsReviewPage({ searchParams }: { searchParams: 
 
   return (
     <main className="arth-main">
-      <h1 className="arth-page-title">Needs Review</h1>
-      <p className="arth-page-sub">Review hot-lead alerts and sampled chats. Oldest items appear first.</p>
+      <header className="ui-desk-heading">
+        <h1 className="arth-page-title">Needs Review</h1>
+        <p className="arth-page-sub">Review hot-lead alerts and sampled chats. Oldest items appear first.</p>
+      </header>
       <div className="mt-5"><EvidenceRule /></div>
       {page.length ? (
         <ul className="ui-ruled-list">

@@ -39,6 +39,7 @@ export default async function PublicReportPage({ params }: { params: Promise<{ i
           <>
             <nav className="ui-document-links" aria-label="Report sections">
               {research && <a href="#findings">Evidence</a>}
+              {research && <a href="#next-steps">Next steps</a>}
               <a href="#report-chat">Report chat</a>
             </nav>
             {research && (
@@ -57,6 +58,14 @@ export default async function PublicReportPage({ params }: { params: Promise<{ i
                 </ol>
               </section>
             )}
+            {research && <section className="ui-document-section" id="next-steps" aria-labelledby="next-steps-title">
+              <h2 className="ui-step-title" id="next-steps-title">Recommended next steps</h2>
+              <ol className="ui-ruled-list">
+                {research.recommendedNextSteps.map((step, index) => <li key={index}>
+                  <strong>{step.content}</strong><p className="ui-help">{step.reasoning}</p>
+                </li>)}
+              </ol>
+            </section>}
             <section className="ui-document-section" id="report-chat" aria-labelledby="report-chat-title">
               <h2 className="ui-step-title" id="report-chat-title">Discuss this report</h2>
               <LeadChatUI key={id} reportId={id} companyName={company} />

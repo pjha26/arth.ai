@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function Wordmark() {
-  return <Link href="/" className="ui-wordmark" aria-label="ArthAI home">Arth<span>AI</span></Link>;
+  return <Link href="/" className="ui-wordmark" aria-label="ArthAI home"><i aria-hidden="true" />Arth<span>AI</span></Link>;
 }
 
 export function PublicHeader({ children }: { children?: ReactNode }) {
@@ -16,20 +16,24 @@ export function PublicHeader({ children }: { children?: ReactNode }) {
   );
 }
 
-export function IntakeShell({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+export function IntakeShell({ title, description, children, staff = false }: { title: string; description: string; children: ReactNode; staff?: boolean }) {
   return (
     <div className="ui-intake">
-      <div className="ui-intake-art" aria-hidden="true">
-        <Image src="/research-dossier.webp" alt="" fill sizes="(max-width: 760px) 0px, 38vw" loading="eager" />
-        <span>ArthAI · Research dossier</span>
-      </div>
+      <PublicHeader><Link className="ui-text-link" href={staff ? "/form" : "/login"}>{staff ? "Request a report" : "Staff login"}</Link></PublicHeader>
       <div className="ui-intake-content">
-        <PublicHeader />
         <main className="ui-intake-main">
           <h1 className="ui-display">{title}</h1>
           <p className="ui-intro">{description}</p>
           {children}
         </main>
+        <aside className="ui-intake-art">
+          <div className="ui-intake-image"><Image src="/research-observatory.webp" alt="" fill sizes="(max-width: 760px) 1px, 34vw" /></div>
+          <div className="ui-intake-note">
+            <h2>{staff ? "Inside the workspace" : "Inside your brief"}</h2>
+            <ul>{(staff ? ["Inbound requests and report status", "Source-backed qualification decisions", "Deal history and next actions"] :
+              ["Findings linked to public sources", "Gaps in the available evidence", "Questions for your next conversation"]).map(item => <li key={item}>{item}</li>)}</ul>
+          </div>
+        </aside>
       </div>
     </div>
   );
