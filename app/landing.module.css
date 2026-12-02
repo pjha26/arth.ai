@@ -1,3 +1,10 @@
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("/fonts/barlow-condensed/BarlowCondensed-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
 .landing {
   position: relative;
   --header-height: 81px;
@@ -48,10 +55,10 @@
 }
 .heroImage img { object-fit: contain; }
 .heroCopy { width: min(calc(100% - clamp(36px, 9vw, 144px)), 1360px); margin-inline: auto; }
-.eyebrow, .smallLabel, .plateHead, .traceRow dt { font: 600 11px/1.5 var(--ui-mono); text-transform: uppercase; letter-spacing: .1em; }
+.eyebrow, .plateHead { font: 600 11px/1.5 var(--ui-mono); text-transform: uppercase; letter-spacing: .1em; }
 .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--ui-accent); margin-bottom: 22px; }
 .eyebrow::before { content: ""; width: 24px; height: 3px; background: var(--ui-flare); }
-.hero h1, .landing h2, .dossier h3 { font-family: var(--ui-serif); font-weight: 500; letter-spacing: -.055em; text-wrap: balance; }
+.hero h1, .landing h2 { font-family: var(--ui-serif); font-weight: 500; letter-spacing: -.055em; text-wrap: balance; }
 .hero h1 { font-size: clamp(46px, 5.35vw, 82px); line-height: 1.01; max-width: 13ch; }
 .hero h1 em, .landing h2 em { color: var(--ui-accent); font-weight: 400; }
 .hero h1 em, .hero .eyebrow { color: var(--mast-detail); }
@@ -70,30 +77,38 @@
 .switches button[aria-pressed="true"] { color: var(--ui-accent); border-color: currentColor; }
 .signalText { padding-top: 12px; min-height: 78px; }
 .signalText p { font: 500 clamp(17px, 1.55vw, 22px)/1.3 var(--ui-serif); }
-.signalText small, .dossier cite { display: block; font: 400 12px/1.45 var(--ui-mono); color: var(--ui-muted); margin-top: 6px; }
+.signalText small { display: block; font: 400 12px/1.45 var(--ui-mono); color: var(--ui-muted); margin-top: 6px; }
 .method { padding: 24px 0; border-block: 1px solid var(--ui-rule); display: grid; grid-template-columns: 1fr 3fr; gap: 16px; }
 .method h2 { font-size: 24px; }
 .method ol { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .method li { border-left: 2px solid var(--ui-rule); padding-left: 16px; }
 .method strong { font-size: 15px; }
 .method p, .focusList span, .workspace dd, .faq details p { font-size: 15px; line-height: 1.55; color: var(--ui-muted); margin-top: 6px; }
-.sample, .workspace, .faq { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; gap: clamp(28px, 8vw, 120px); }
+.workspace, .faq { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; gap: clamp(28px, 8vw, 120px); }
 .sample, .focus, .faq { padding-block: clamp(52px, 7vw, 96px); }
-.sample { overflow: clip; padding-inline: 4px 12px; }
-.sample h2, .workspace h2, .focus h2, .faq h2 { font-size: clamp(32px, 3.8vw, 54px); line-height: 1.05; }
-.traceNav { display: flex; gap: 8px 18px; flex-wrap: wrap; margin-top: 24px; }
-.traceNav a { min-height: 44px; display: grid; align-items: center; color: var(--ui-accent); text-decoration: underline; text-underline-offset: 4px; font-size: 14px; }
-.dossierMotion { position: relative; isolation: isolate; }
-.dossierSheet { position: absolute; inset: 3px -4px -4px 4px; background: var(--ui-inset); border: 1px solid var(--ui-rule); }
-.dossierSheet:nth-child(2) { inset: 6px -8px -8px 8px; z-index: -1; }
-.dossierFace { position: relative; }
-.dossier { background: var(--ui-sheet); border: 1px solid var(--ui-rule); border-top: 5px solid var(--ui-accent); padding: clamp(20px, 3vw, 40px); }
-.smallLabel { color: var(--ui-muted); }
-.dossier h3 { font-size: clamp(30px, 3vw, 42px); margin: 6px 0 16px; }
-.traceRow { padding: 12px 0; border-top: 1px solid var(--ui-rule); scroll-margin: 18px; }
-.traceRow dt { display: flex; align-items: center; gap: 8px; color: var(--ui-accent); }
-.traceLine { height: 2px; width: 16px; background: currentColor; transform-origin: left; }
-.traceRow dd { margin-top: 6px; }
+.workspace h2, .focus h2, .faq h2 { font-size: clamp(32px, 3.8vw, 54px); line-height: 1.05; }
+.sample { --report-type: "Barlow Condensed", "Arial Narrow", sans-serif; }
+.reportHead { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; padding-bottom: 22px; border-bottom: 2px solid var(--ui-ink); }
+.reportMeta, .traceRow dt { font: 600 16px/1.2 var(--report-type); text-transform: uppercase; letter-spacing: .085em; }
+.reportMeta { display: flex; align-items: baseline; gap: 10px; }
+.reportMeta span { color: var(--ui-flare); }
+.sample h2 { margin-block: 8px 3px; font: 600 clamp(44px, 5.5vw, 78px)/1 var(--report-type); letter-spacing: -.025em; }
+.companyNote, .traceNav { color: var(--ui-muted); font-size: 14px; }
+.traceNav { display: flex; gap: 20px; flex-wrap: wrap; }
+.traceNav a { min-height: 44px; display: grid; align-items: center; text-decoration: underline; text-underline-offset: 5px; }
+.traceNav a:hover { color: var(--ui-accent); }
+.reportSpread { display: grid; grid-template-columns: 1fr 1.12fr; gap: 0 clamp(24px, 5vw, 76px); padding-top: clamp(20px, 3vw, 40px); }
+.traceRow { min-width: 0; scroll-margin: 24px; }
+.traceRow:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; }
+.traceRow dt { display: flex; align-items: center; gap: 10px; }
+.traceLine { height: 2px; width: 22px; background: var(--ui-flare); transform-origin: left; }
+.finding dd { margin-top: 12px; max-width: 20ch; font: 600 clamp(30px, 3.2vw, 48px)/1.08 var(--report-type); }
+.nextStep { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--ui-rule); }
+.nextStep dd { margin-top: 8px; max-width: 44ch; line-height: 1.55; }
+.source { grid-column: 2; grid-row: 1 / 3; align-self: stretch; padding: clamp(20px, 3.5vw, 48px); background: #f3e4bf; color: #1c2c41; }
+.source q { display: block; max-width: 26ch; margin-block: 20px 24px; font: 400 clamp(23px, 2.3vw, 36px)/1.23 var(--ui-serif); text-wrap: balance; }
+.source mark { background: transparent; color: inherit; text-decoration: underline; text-decoration-color: #a44d26; text-decoration-thickness: 2px; text-underline-offset: .12em; }
+.source cite { display: block; padding-top: 12px; border-top: 1px solid #b9aa8b; font: 400 13px/1.45 var(--ui-sans); }
 .focus { border-top: 1px solid var(--ui-rule); }
 .focusList { margin-top: 28px; }
 .focusList a { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) auto; gap: 20px; align-items: center; padding: 18px 10px; border-top: 1px solid var(--ui-rule); }
@@ -120,8 +135,8 @@
   .headerInner { flex-wrap: wrap; gap: 0 12px; padding-top: 8px; }
   .header nav { order: 3; width: 100%; }
   .headerActions { gap: 12px; }
-  .sample, .workspace, .faq, .method { grid-template-columns: minmax(0, 1fr); }
-  .traceNav { margin-top: 8px; }
+  .reportSpread, .workspace, .faq, .method { grid-template-columns: minmax(0, 1fr); }
+  .source { grid-area: auto; margin-top: 22px; }
   .method ol { gap: 12px; }
 }
 @media (max-width: 800px), (max-width: 1100px) and (orientation: portrait) {
@@ -142,5 +157,5 @@
   .method ol { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .heroImage > div, .dossierMotion > div, .traceLine { transform: none !important; }
+  .heroImage > div, .traceLine { transform: none !important; }
 }

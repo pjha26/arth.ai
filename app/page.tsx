@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Wordmark } from "@/components/ResearchShell";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { DossierReveal, HeroDossier, ReportTraceRow } from "@/components/DossierReveal";
+import { HeroDossier, ReportTraceRow } from "@/components/DossierReveal";
 import { SignalPreview } from "@/components/SignalPreview";
 import { researchFocuses } from "@/lib/research-focus";
 import styles from "./landing.module.css";
@@ -58,24 +58,27 @@ export default function Home() {
         </section>
 
         <section id="sample-report" className={styles.sample} aria-labelledby="sample-title">
-          <div>
-            <p className={styles.eyebrow}>Sample report</p>
-            <h2 id="sample-title">Follow one finding <em>to its source.</em></h2>
+          <header className={styles.reportHead}>
+            <div>
+              <p className={styles.reportMeta}>Sample report <span>/</span> Customer onboarding</p>
+              <h2 id="sample-title">Rivermere Tools</h2>
+              <p className={styles.companyNote}>Fictional company</p>
+            </div>
             <nav className={styles.traceNav} aria-label="Inside the sample report">
-              <a href="#sample-finding">Finding ↘</a><a href="#sample-source">Source quote ↘</a><a href="#sample-action">Next step ↘</a>
+              <a href="#sample-finding">Finding</a><a href="#sample-source">Source quote</a><a href="#sample-action">Next step</a>
             </nav>
-          </div>
-          <DossierReveal className={styles.dossierMotion} sheetClassName={styles.dossierSheet}>
-            <article className={styles.dossier}>
-              <p className={styles.smallLabel}>Fictional company · Onboarding</p>
-              <h3>Rivermere Tools</h3>
-              <dl>
-                <ReportTraceRow id="sample-finding" label="Finding"><dd>The onboarding guide says every new account starts with live training.</dd></ReportTraceRow>
-                <ReportTraceRow id="sample-source" label="Source quote"><dd><q>Every new account starts with a scheduled training call.</q><cite>Sample onboarding guide</cite></dd></ReportTraceRow>
-                <ReportTraceRow id="sample-action" label="Recommended next step"><dd>Test a self-serve setup checklist with a small group of new customers.</dd></ReportTraceRow>
-              </dl>
-            </article>
-          </DossierReveal>
+          </header>
+          <dl className={styles.reportSpread}>
+            <ReportTraceRow id="sample-finding" label="Finding" className={styles.finding}>
+              <dd>New customers start with live training.</dd>
+            </ReportTraceRow>
+            <ReportTraceRow id="sample-source" label="Source excerpt" className={styles.source}>
+              <dd><q>Every new account starts with a <mark>scheduled training call.</mark></q><cite>Rivermere Tools · Sample onboarding guide</cite></dd>
+            </ReportTraceRow>
+            <ReportTraceRow id="sample-action" label="Recommended next step" className={styles.nextStep}>
+              <dd>Test a self-serve setup checklist with a small group of new customers.</dd>
+            </ReportTraceRow>
+          </dl>
         </section>
 
         <section className={styles.focus} aria-labelledby="focus-title">
