@@ -30,7 +30,7 @@ export default function Home() {
       <main id="main">
         <section className={styles.hero} aria-labelledby="hero-title">
           <HeroDossier className={styles.heroImage}>
-            <Image src="/research-observatory.webp" alt="" fill sizes="100vw" fetchPriority="high" loading="eager" />
+            <Image src="/research-observatory.webp" alt="" fill sizes="(max-width: 800px) 100vw, (max-width: 1100px) and (orientation: portrait) 100vw, 68vw" fetchPriority="high" loading="eager" />
           </HeroDossier>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Inbound research desk</p>

@@ -1,5 +1,6 @@
 .landing {
   position: relative;
+  --header-height: 81px;
   --mast-tone: 249 228 191;
   --mast-ink: #152641;
   --mast-detail: #783315;
@@ -19,32 +20,33 @@
 .shell, .headerInner, .footer { width: min(calc(100% - clamp(36px, 9vw, 144px)), 1360px); margin-inline: auto; }
 .skip { position: absolute; top: 0; left: 12px; transform: translateY(-140%); z-index: 5; background: var(--ui-sheet); padding: 12px; }
 .skip:focus { transform: none; }
-.header { position: absolute; inset: 0 0 auto; z-index: 2; color: var(--mast-ink); background: linear-gradient(to bottom, rgb(var(--mast-tone) / .99), rgb(var(--mast-tone) / .92)); border-bottom: 1px solid color-mix(in srgb, var(--mast-ink) 25%, transparent); }
+.header { color: var(--mast-ink); background: rgb(var(--mast-tone)); border-bottom: 1px solid color-mix(in srgb, var(--mast-ink) 25%, transparent); }
 .headerInner, .headerActions, .header nav, .footer, .actions { display: flex; align-items: center; gap: 22px; }
-.headerInner { min-height: 80px; justify-content: space-between; }
+.headerInner { min-height: calc(var(--header-height) - 1px); justify-content: space-between; }
 .header nav a, .headerActions a, .textLink, .footer > a:last-child { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 14px; }
 .header a:hover, .textLink:hover, .footer a:hover { color: var(--ui-accent); }
 .hero {
   position: relative;
   isolation: isolate;
   display: grid;
-  align-content: end;
-  min-height: 100svh;
-  padding-block: 150px clamp(52px, 9svh, 108px);
+  align-content: center;
+  min-height: calc(100svh - var(--header-height));
+  padding-block: clamp(40px, 7svh, 84px);
   background: rgb(var(--mast-tone));
   color: var(--mast-ink);
 }
-.heroImage { position: absolute; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; }
-.heroImage img { object-fit: cover; object-position: 58% 45%; }
-.hero::before {
-  content: "";
+.heroImage {
   position: absolute;
-  inset: 0;
+  inset: auto 0 0 auto;
   z-index: -1;
+  width: min(68%, calc((100svh - var(--header-height)) * 1.5));
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(90deg, rgb(var(--mast-tone) / .98) 0%, rgb(var(--mast-tone) / .94) 28%, rgb(var(--mast-tone) / .82) 40%, rgb(var(--mast-tone) / .16) 62%, transparent 80%);
-  mask-image: linear-gradient(to bottom, transparent 8%, #000 40%);
+  mask-image: linear-gradient(90deg, transparent, #000 28%), linear-gradient(180deg, transparent, #000 4%);
+  mask-composite: intersect;
 }
+.heroImage img { object-fit: contain; }
 .heroCopy { width: min(calc(100% - clamp(36px, 9vw, 144px)), 1360px); margin-inline: auto; }
 .eyebrow, .smallLabel, .plateHead, .traceRow dt { font: 600 11px/1.5 var(--ui-mono); text-transform: uppercase; letter-spacing: .1em; }
 .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--ui-accent); margin-bottom: 22px; }
@@ -119,13 +121,15 @@
   .header nav { order: 3; width: 100%; }
   .headerActions { gap: 12px; }
   .sample, .workspace, .faq, .method { grid-template-columns: minmax(0, 1fr); }
-  .hero h1 { max-width: 17ch; }
-  .hero { padding-block: max(270px, 40svh) clamp(28px, 5svh, 56px); }
-  .heroImage img { object-position: 39% 40%; }
-  .hero::before { mask-image: none; background: linear-gradient(0deg, rgb(var(--mast-tone)) 0%, rgb(var(--mast-tone) / .96) 26%, rgb(var(--mast-tone) / .91) 44%, rgb(var(--mast-tone) / .12) 64%, transparent 82%); }
-  .intro { max-width: 41ch; }
   .traceNav { margin-top: 8px; }
   .method ol { gap: 12px; }
+}
+@media (max-width: 800px), (max-width: 1100px) and (orientation: portrait) {
+  .hero h1 { max-width: 17ch; }
+  .hero { min-height: 0; padding: 0 0 clamp(32px, 6vw, 52px); }
+  .heroImage { position: relative; width: 100%; mask-image: linear-gradient(to bottom, #000 88%, transparent); }
+  .heroCopy { margin-top: clamp(12px, 3vw, 24px); }
+  .intro { max-width: 41ch; }
 }
 @media (max-width: 530px) {
   .header nav { justify-content: space-between; gap: 4px; }

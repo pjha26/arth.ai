@@ -28,14 +28,12 @@ export function ReportTraceRow({ id, label, children, className }: {
 export function HeroDossier({ children, className }: { children: ReactNode; className: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "end start"] });
-  // Cinema Studio's focal-perspective controls inspired the wide-to-detail crop.
-  const scale = useTransform(scrollYProgress, [0, 0.55, 1], [1, 1.12, 1.27]);
-  const y = useTransform(scrollYProgress, [0, 0.55, 1], ["0%", "4%", "10%"]);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], ["0%", "3%"]);
 
   return (
     <div ref={ref} className={className}>
-      <motion.div style={{ position: "absolute", inset: 0, transformOrigin: "62% 58%", scale: reduce ? 1 : scale, y: reduce ? 0 : y }}>
+      <motion.div style={{ position: "absolute", inset: 0, y: reduce ? 0 : y }}>
         {children}
       </motion.div>
     </div>
