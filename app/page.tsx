@@ -27,8 +27,11 @@ export default function Home() {
           <div className={styles.headerActions}><ThemeToggle /><Link href="/login">Staff login ↗</Link></div>
         </div>
       </header>
-      <main id="main" className={styles.shell}>
+      <main id="main">
         <section className={styles.hero} aria-labelledby="hero-title">
+          <HeroDossier className={styles.heroImage}>
+            <Image src="/research-observatory.webp" alt="" fill sizes="100vw" fetchPriority="high" loading="eager" />
+          </HeroDossier>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Inbound research desk</p>
             <h1 id="hero-title">Research the company <em>behind the lead.</em></h1>
@@ -38,14 +41,12 @@ export default function Home() {
               <a className={styles.textLink} href="#sample-report">Read the sample ↘</a>
             </div>
           </div>
+        </section>
+        <div className={styles.shell}>
           <div className={styles.plate}>
             <div className={styles.plateHead}><span>Research brief</span><span>Fictional example</span></div>
-            <HeroDossier className={styles.heroImage}>
-              <Image src="/research-observatory.webp" alt="" fill sizes="(max-width: 800px) 95vw, 48vw" fetchPriority="high" loading="eager" />
-            </HeroDossier>
             <SignalPreview />
           </div>
-        </section>
 
         <section id="how-it-works" aria-labelledby="method-title" className={styles.method}>
           <h2 id="method-title">How it works</h2>
@@ -98,6 +99,7 @@ export default function Home() {
           <div><details><summary>Who can read the report?</summary><p>The recipient can open their private report link. Authorized staff can review it in the CRM.</p></details>
             <details><summary>What if the evidence is too thin?</summary><p>The research can stop with an insufficient-evidence outcome. Staff can inspect the sources before deciding how to proceed.</p></details></div>
         </section>
+        </div>
       </main>
       <footer className={styles.footer}><Wordmark /><Link href="/form">Request a report →</Link></footer>
     </div>
