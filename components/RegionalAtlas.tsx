@@ -5,12 +5,25 @@ import type { AtlasScene } from "./regional-atlas-scene";
 import styles from "@/app/landing.module.css";
 
 const entries = [
-  { city: "Pune", region: "Maharashtra", name: "Northwind, Demo Studio", industry: "Design", poster: "/atlas-pune.webp" },
-  { city: "Bengaluru", region: "Karnataka", name: "Example Ledger", industry: "Accounting", poster: "/atlas-bengaluru.webp" },
+  {
+    city: "Pune", region: "Maharashtra", name: "Northwind, Demo Studio", poster: "/atlas-pune.webp",
+    finding: "New projects start with a live discovery call.",
+    quote: "Every project starts with a one-hour discovery call before we send a proposal.",
+    source: "Example services page",
+    question: "Which questions could prospects answer before the first call?",
+  },
+  {
+    city: "Bengaluru", region: "Karnataka", name: "Example Ledger", poster: "/atlas-bengaluru.webp",
+    finding: "New clients upload their records before onboarding.",
+    quote: "Please upload your last three monthly statements before the kickoff.",
+    source: "Example onboarding guide",
+    question: "Which records most often delay kickoff?",
+  },
 ];
 
 export function RegionalAtlas() {
   const [selected, setSelected] = useState(0);
+  const [briefOpen, setBriefOpen] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const scene = useRef<AtlasScene | null>(null);
   const selection = useRef(0);
@@ -58,11 +71,22 @@ export function RegionalAtlas() {
             aria-controls="catalogue-entry" onClick={() => selectCity(index)}>{item.city}</button>)}
         </div>
       </div>
-      <div ref={stage} aria-hidden="true" className={styles.atlasStage}
+      <div className={styles.atlasEntry}>
+        <div id="catalogue-entry" aria-live="polite" aria-atomic="true">
+          <small>Fictional company · {entry.city}, {entry.region}</small>
+          <strong>{entry.name}</strong>
+        </div>
+        <button type="button" className={styles.briefToggle} aria-expanded={briefOpen} aria-controls="regional-brief"
+          onClick={() => setBriefOpen(!briefOpen)}>{briefOpen ? "Back to map" : "View sample brief"}</button>
+      </div>
+      <div ref={stage} hidden={briefOpen} aria-hidden="true" className={styles.atlasStage}
         style={{ backgroundImage: `url("${entry.poster}")` }} />
-      <div id="catalogue-entry" aria-live="polite" aria-atomic="true" className={styles.atlasEntry}>
-        <div><small>Fictional company</small><strong>{entry.name}</strong></div>
-        <p>{entry.city}, {entry.region}<span>{entry.industry}</span></p>
+      <div id="regional-brief" hidden={!briefOpen} className={styles.regionalBrief}>
+        <dl>
+          <div><dt>Finding</dt><dd>{entry.finding}</dd></div>
+          <div><dt>Sample source excerpt</dt><dd><q>{entry.quote}</q><cite>{entry.source}</cite></dd></div>
+          <div><dt>Ask on the next call</dt><dd>{entry.question}</dd></div>
+        </dl>
       </div>
     </section>
   );

@@ -32,7 +32,7 @@ export default function Home() {
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Inbound lead research</p>
             <h1 id="hero-title">Know the company <em>before the call.</em></h1>
-            <p className={styles.intro}>Turn an inbound enquiry into a private, source-backed brief. Your team can also shortlist companies by city and research the ones worth a conversation.</p>
+            <p className={styles.intro}>Turn an inbound enquiry into a private brief with cited findings and a question for the next call. Try a sample from the regional catalogue.</p>
             <div className={styles.actions}>
               <Link className="ui-button" href="/form">Request a report <span aria-hidden="true">→</span></Link>
               <a className={styles.textLink} href="#sample-report">Read the sample ↘</a>
@@ -92,7 +92,8 @@ export default function Home() {
         <section id="workspace" className={styles.workspace} aria-labelledby="workspace-title">
           <div><p className={styles.eyebrow}>Staff workspace</p><h2 id="workspace-title">From a report <em>to a decision.</em></h2>
             <Link className="ui-button" href="/login">Open the workspace ↗</Link></div>
-          <dl><div><dt>Review the lead</dt><dd>Open the report and inspect the evidence behind a qualification decision.</dd></div>
+          <dl><div><dt>Discover companies by location</dt><dd>Filter your imported catalogue by location, shortlist companies, and request research.</dd></div>
+            <div><dt>Review the lead</dt><dd>Open the report and inspect the evidence behind a qualification decision.</dd></div>
             <div><dt>Track the deal</dt><dd>Set the next action, then record a win or loss and the reason.</dd></div></dl>
         </section>
         <section className={styles.faq} aria-labelledby="faq-title">

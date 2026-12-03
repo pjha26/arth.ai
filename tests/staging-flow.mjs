@@ -240,6 +240,15 @@ try {
     const cityButtons = 'button[aria-controls="catalogue-entry"]';
     await page.click(cityButtons + ':last-child');
     await page.waitForFunction(() => document.getElementById('catalogue-entry').textContent.includes('Example Ledger'));
+    const briefToggle = 'button[aria-controls="regional-brief"]';
+    await page.focus(briefToggle);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#regional-brief', { visible: true });
+    assert.match(await page.$eval('#regional-brief q', quote => quote.textContent), /monthly statements/);
+    await page.click(cityButtons + ':first-child');
+    await page.waitForFunction(() => document.querySelector('#regional-brief q')?.textContent.includes('discovery call'));
+    await page.click(briefToggle);
+    await page.waitForSelector('#regional-brief', { hidden: true });
     await page.evaluate(() => document.querySelector('#sample-report').scrollIntoView({ behavior: 'instant' }));
     await page.evaluate(() => document.fonts.ready);
     assert.ok(await page.$eval('#sample-title', title =>
