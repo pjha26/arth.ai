@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Wordmark } from "@/components/ResearchShell";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { HeroDossier, ReportTraceRow } from "@/components/DossierReveal";
+import { ReportTraceRow } from "@/components/DossierReveal";
+import { RegionalAtlas } from "@/components/RegionalAtlas";
 import { SignalPreview } from "@/components/SignalPreview";
 import { researchFocuses } from "@/lib/research-focus";
 import styles from "./landing.module.css";
@@ -29,18 +29,16 @@ export default function Home() {
       </header>
       <main id="main">
         <section className={styles.hero} aria-labelledby="hero-title">
-          <HeroDossier className={styles.heroImage}>
-            <Image src="/research-observatory.webp" alt="" fill sizes="(max-width: 800px) 100vw, (max-width: 1100px) and (orientation: portrait) 100vw, 68vw" fetchPriority="high" loading="eager" />
-          </HeroDossier>
           <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>Inbound research desk</p>
-            <h1 id="hero-title">Research the company <em>behind the lead.</em></h1>
-            <p className={styles.intro}>Turn a company website and a business question into a private brief. Inspect the sources before you decide what to ask next.</p>
+            <p className={styles.eyebrow}>Inbound lead research</p>
+            <h1 id="hero-title">Know the company <em>before the call.</em></h1>
+            <p className={styles.intro}>Turn an inbound enquiry into a private, source-backed brief. Your team can also shortlist companies by city and research the ones worth a conversation.</p>
             <div className={styles.actions}>
               <Link className="ui-button" href="/form">Request a report <span aria-hidden="true">→</span></Link>
               <a className={styles.textLink} href="#sample-report">Read the sample ↘</a>
             </div>
           </div>
+          <RegionalAtlas />
         </section>
         <div className={styles.shell}>
           <div className={styles.plate}>

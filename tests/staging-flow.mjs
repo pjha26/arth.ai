@@ -237,20 +237,19 @@ try {
     await page.waitForSelector('.ui-theme:not(:disabled)');
     await page.click('button[aria-controls="signal-content"]:last-child');
     await page.waitForFunction(() => document.querySelector('#signal-content')?.textContent.includes('next call'));
-    const heroImage = '[class*="heroImage"] > div';
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await page.waitForFunction(() => window.scrollY === 0);
-    const startTransform = await page.$eval(heroImage, node => getComputedStyle(node).transform);
-    await page.evaluate(() => window.scrollTo({ top: 280, behavior: 'instant' }));
-    await page.waitForFunction((selector, initial) => getComputedStyle(document.querySelector(selector)).transform !== initial, {}, heroImage, startTransform);
+    const cityButtons = 'button[aria-controls="catalogue-entry"]';
+    await page.click(cityButtons + ':last-child');
+    await page.waitForFunction(() => document.getElementById('catalogue-entry').textContent.includes('Example Ledger'));
     await page.evaluate(() => document.querySelector('#sample-report').scrollIntoView({ behavior: 'instant' }));
     await page.evaluate(() => document.fonts.ready);
     assert.ok(await page.$eval('#sample-title', title =>
       getComputedStyle(title).fontFamily.includes('Barlow Condensed') && document.fonts.check('600 44px "Barlow Condensed"')));
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector(heroImage);
-    assert.equal(await page.$eval(heroImage, node => getComputedStyle(node).transform), 'none');
+    await page.waitForSelector(cityButtons);
+    await page.click(cityButtons + ':last-child');
+    assert.match(await page.$eval('#catalogue-entry', node => node.textContent), /Bengaluru, Karnataka/);
+    assert.equal(await page.$('section[aria-label="Regional catalogue preview"] canvas'), null);
     const sourceLink = 'nav[aria-label="Inside the sample report"] a[href="#sample-source"]';
     await page.focus(sourceLink);
     await page.keyboard.press('Enter');

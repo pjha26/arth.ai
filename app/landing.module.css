@@ -8,7 +8,7 @@
 .landing {
   position: relative;
   --header-height: 81px;
-  --mast-tone: 249 228 191;
+  --mast-tone: 244 239 226;
   --mast-ink: #152641;
   --mast-detail: #783315;
   --mast-button: #192f50;
@@ -34,32 +34,39 @@
 .header a:hover, .textLink:hover, .footer a:hover { color: var(--ui-accent); }
 .hero {
   position: relative;
-  isolation: isolate;
   display: grid;
-  align-content: center;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: clamp(28px, 5vw, 84px);
+  align-items: center;
   min-height: calc(100svh - var(--header-height));
-  padding-block: clamp(40px, 7svh, 84px);
+  padding: clamp(40px, 7svh, 84px) max(calc((100% - 1360px) / 2), clamp(18px, 4.5vw, 72px));
   background: rgb(var(--mast-tone));
   color: var(--mast-ink);
 }
-.heroImage {
-  position: absolute;
-  inset: auto 0 0 auto;
-  z-index: -1;
-  width: min(68%, calc((100svh - var(--header-height)) * 1.5));
-  aspect-ratio: 3 / 2;
-  overflow: hidden;
-  pointer-events: none;
-  mask-image: linear-gradient(90deg, transparent, #000 28%), linear-gradient(180deg, transparent, #000 4%);
-  mask-composite: intersect;
-}
-.heroImage img { object-fit: contain; }
-.heroCopy { width: min(calc(100% - clamp(36px, 9vw, 144px)), 1360px); margin-inline: auto; }
+.heroCopy { min-width: 0; }
+.atlas { min-width: 0; border-block: 1px solid color-mix(in srgb, var(--mast-ink) 45%, transparent); }
+.atlasHead, .atlasEntry { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
+.atlas .atlasHead h2 { font: 600 clamp(22px, 2.2vw, 34px)/1 "Barlow Condensed", sans-serif; letter-spacing: -.015em; }
+.citySwitch { display: flex; gap: 3px; }
+.citySwitch button { padding: 0 12px; min-height: 44px; font-size: 14px; cursor: pointer; border-bottom: 2px solid transparent; }
+.citySwitch button[aria-pressed="true"] { color: var(--mast-detail); border-color: currentColor; font-weight: 650; }
+.citySwitch button:hover { background: color-mix(in srgb, var(--mast-ink) 6%, transparent); }
+.atlasStage { position: relative; width: 100%; aspect-ratio: 1.65; background-color: #ded8c8; background-size: contain; background-position: center; background-repeat: no-repeat; }
+:global(html.dark) .atlasStage { background-color: #283b41; }
+.atlasStage:has(canvas:not([hidden])) { background-image: none !important; }
+.atlasStage canvas { width: 100%; height: 100%; display: block; }
+.atlasStage canvas[hidden] { display: none; }
+.atlasEntry { min-height: 76px; }
+.atlasEntry small { display: block; font: 500 11px/1.6 var(--ui-mono); color: var(--mast-detail); }
+.atlasEntry strong { font: 600 clamp(20px, 2vw, 30px)/1.15 "Barlow Condensed", sans-serif; }
+.atlasEntry p { text-align: right; font-size: 13px; }
+.atlasEntry p span { display: block; opacity: .82; }
 .eyebrow, .plateHead { font: 600 11px/1.5 var(--ui-mono); text-transform: uppercase; letter-spacing: .1em; }
 .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--ui-accent); margin-bottom: 22px; }
 .eyebrow::before { content: ""; width: 24px; height: 3px; background: var(--ui-flare); }
 .hero h1, .landing h2 { font-family: var(--ui-serif); font-weight: 500; letter-spacing: -.055em; text-wrap: balance; }
 .hero h1 { font-size: clamp(46px, 5.35vw, 82px); line-height: 1.01; max-width: 13ch; }
+.hero h1 em { display: block; }
 .hero h1 em, .landing h2 em { color: var(--ui-accent); font-weight: 400; }
 .hero h1 em, .hero .eyebrow { color: var(--mast-detail); }
 .intro { margin-top: 24px; max-width: min(40ch, 40vw); font-size: clamp(16px, 1.35vw, 19px); line-height: 1.55; }
@@ -141,9 +148,7 @@
 }
 @media (max-width: 800px), (max-width: 1100px) and (orientation: portrait) {
   .hero h1 { max-width: 17ch; }
-  .hero { min-height: 0; padding: 0 0 clamp(32px, 6vw, 52px); }
-  .heroImage { position: relative; width: 100%; mask-image: linear-gradient(to bottom, #000 88%, transparent); }
-  .heroCopy { margin-top: clamp(12px, 3vw, 24px); }
+  .hero { min-height: 0; grid-template-columns: minmax(0, 1fr); padding-block: clamp(26px, 5vw, 50px); }
   .intro { max-width: 41ch; }
 }
 @media (max-width: 530px) {
@@ -157,5 +162,5 @@
   .method ol { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .heroImage > div, .traceLine { transform: none !important; }
+  .traceLine { transform: none !important; }
 }
