@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Wordmark } from "@/components/ResearchShell";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { ReportTraceRow } from "@/components/DossierReveal";
-import { RegionalAtlas } from "@/components/RegionalAtlas";
+import { HeroDossier, ReportTraceRow } from "@/components/DossierReveal";
 import { SignalPreview } from "@/components/SignalPreview";
 import { researchFocuses } from "@/lib/research-focus";
 import styles from "./landing.module.css";
@@ -29,16 +29,18 @@ export default function Home() {
       </header>
       <main id="main">
         <section className={styles.hero} aria-labelledby="hero-title">
+          <HeroDossier className={styles.heroImage}>
+            <Image src="/research-observatory.webp" alt="" fill sizes="(max-width: 800px) 100vw, (max-width: 1100px) and (orientation: portrait) 100vw, 68vw" fetchPriority="high" loading="eager" />
+          </HeroDossier>
           <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>Inbound lead research</p>
-            <h1 id="hero-title">Know the company <em>before the call.</em></h1>
-            <p className={styles.intro}>Turn an inbound enquiry into a private brief with cited findings and a question for the next call. Try a sample from the regional catalogue.</p>
+            <p className={styles.eyebrow}>Inbound research desk</p>
+            <h1 id="hero-title">Research the company <em>behind the lead.</em></h1>
+            <p className={styles.intro}>Turn a company website and a business question into a private brief. Inspect the sources before you decide what to ask next.</p>
             <div className={styles.actions}>
               <Link className="ui-button" href="/form">Request a report <span aria-hidden="true">→</span></Link>
               <a className={styles.textLink} href="#sample-report">Read the sample ↘</a>
             </div>
           </div>
-          <RegionalAtlas />
         </section>
         <div className={styles.shell}>
           <div className={styles.plate}>
@@ -92,8 +94,7 @@ export default function Home() {
         <section id="workspace" className={styles.workspace} aria-labelledby="workspace-title">
           <div><p className={styles.eyebrow}>Staff workspace</p><h2 id="workspace-title">From a report <em>to a decision.</em></h2>
             <Link className="ui-button" href="/login">Open the workspace ↗</Link></div>
-          <dl><div><dt>Discover companies by location</dt><dd>Filter your imported catalogue by location, shortlist companies, and request research.</dd></div>
-            <div><dt>Review the lead</dt><dd>Open the report and inspect the evidence behind a qualification decision.</dd></div>
+          <dl><div><dt>Review the lead</dt><dd>Open the report and inspect the evidence behind a qualification decision.</dd></div>
             <div><dt>Track the deal</dt><dd>Set the next action, then record a win or loss and the reason.</dd></div></dl>
         </section>
         <section className={styles.faq} aria-labelledby="faq-title">
