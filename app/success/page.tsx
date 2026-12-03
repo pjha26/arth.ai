@@ -13,11 +13,12 @@ function SuccessContent() {
 
   const [completedStages, setCompletedStages] = useState<string[]>([]);
   const [activeStage,     setActiveStage]     = useState<string | null>(null);
-  const [leadStatus,      setLeadStatus]      = useState<string>(jobId ? 'processing' : 'unavailable');
+  const [leadStatus,      setLeadStatus]      = useState<string>(jobId ? 'loading' : 'unavailable');
   const [elapsed,         setElapsed]         = useState(0);
   const [pdfReady,        setPdfReady]        = useState(false);
   const [deliveryStatus, setDeliveryStatus] = useState("pending");
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [statusDelayed, setStatusDelayed] = useState(false);
 
   const [description, setDescription] = useState<string | null>(null);
   const [industry, setIndustry] = useState<string | null>(null);
@@ -60,9 +61,14 @@ function SuccessContent() {
           again = false;
           setLeadStatus('unavailable'); setStatusError('Private report access is unavailable or expired. Contact the team for a new link.'); return;
         }
+        if (!res.ok) throw new Error('Status request failed');
         const data = await res.json();
-        if (cancelled || !data.success || !data.lead) return;
+        if (cancelled) return;
+        if (!data.success || !data.lead) throw new Error('Status response incomplete');
         const lead = data.lead;
+        const createdAt = Date.parse(lead.createdAt);
+        if (Number.isFinite(createdAt)) setElapsed(Math.max(0, Math.floor((Date.now() - createdAt) / 1000)));
+        setStatusDelayed(false);
         setLeadStatus(lead.status); setDeliveryStatus(lead.deliveryStatus);
         if (lead.companyName) setCompany(lead.companyName);
         setDescription(lead.description); setIndustry(lead.industry);
@@ -77,7 +83,10 @@ function SuccessContent() {
         setPdfReady(lead.artifactStatus === 'ready');
         again = shouldPollReport(lead.status, lead.deliveryStatus);
       } catch (error) {
-        if (!cancelled) console.warn('Report status is temporarily unavailable', error instanceof Error ? error.name : 'Error');
+        if (!cancelled) {
+          setStatusDelayed(true);
+          console.warn('Report status is temporarily unavailable', error instanceof Error ? error.name : 'Error');
+        }
       } finally {
         clearTimeout(timeout);
         if (!cancelled && again) timer = setTimeout(() => void poll(), 3000);
@@ -89,7 +98,7 @@ function SuccessContent() {
 
   // SSE connection for real-time agent thoughts
   useEffect(() => {
-    if (!jobId || ["done", "failed", "unavailable"].includes(leadStatus)) return;
+    if (!jobId || leadStatus !== "processing") return;
 
     const eventSource = new EventSource(`/api/leads/${jobId}/stream`);
 
@@ -97,13 +106,6 @@ function SuccessContent() {
       const thought = event.data;
       if (thought) {
         setAgentThoughts((prev) => [...prev, thought].slice(-200));
-      }
-    };
-
-    eventSource.onerror = () => {
-      // SSE will auto-reconnect, but close permanently if the job is done
-      if (leadStatus === "done" || leadStatus === "failed") {
-        eventSource.close();
       }
     };
 
@@ -119,7 +121,8 @@ function SuccessContent() {
 
   const ready = leadStatus === "done";
   const unavailable = ["failed", "unavailable"].includes(leadStatus);
-  const processing = !ready && !unavailable;
+  const queued = leadStatus === "pending";
+  const loading = leadStatus === "loading";
 
   return (
     <>
@@ -127,12 +130,18 @@ function SuccessContent() {
       <main className="ui-document">
         <header className="ui-document-cover" aria-live="polite">
           <p className="ui-label">Report status</p>
-          <h1 className="ui-display">{ready ? "Your report is ready" : unavailable ? "Report unavailable" : `Researching ${company}`}</h1>
+          <h1 className="ui-display">{ready ? "Your report is ready" : unavailable ? "Report unavailable" :
+            loading ? "Checking your report" : queued ? "Your report is queued" : `Researching ${company}`}</h1>
           <p>{ready ? deliveryCopy(deliveryStatus)
             : unavailable ? statusError || (jobId ? "The report could not be completed. Contact the team to review your request." : "Open your private link or start a new request.")
+            : loading ? "Checking the latest status of your request."
+            : queued ? elapsed >= 240
+              ? "Your request is still queued and is taking longer than expected. Keep this link and check again later."
+              : "Your request is waiting for a research worker."
             : "Your report is being prepared. You can follow its progress here."}</p>
+          {statusDelayed && !unavailable && <p>Live status is temporarily unavailable. This page will retry automatically.</p>}
         </header>
-        {processing && (
+        {(queued || leadStatus === "processing") && (
           <section className="ui-document-section">
             <h2 className="ui-step-title">Research progress</h2>
             <EvidenceRule />
@@ -168,7 +177,7 @@ function SuccessContent() {
             </div>
           </section>
         )}
-        {!processing && <p className="ui-footnote"><Link href="/form">Request another report →</Link></p>}
+        {(ready || unavailable) && <p className="ui-footnote"><Link href="/form">Request another report →</Link></p>}
       </main>
     </>
   );
