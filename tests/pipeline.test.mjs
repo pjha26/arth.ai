@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { processReport } from '../worker/services/pipeline.js';
 import { UnrecoverableError } from 'bullmq';
-import { INSUFFICIENT_RESEARCH_EVIDENCE } from '../shared/report.js';
+import { INSUFFICIENT_RESEARCH_EVIDENCE, ReportReviewError } from '../shared/report.js';
 import { reconcilePendingReports, runRecoveryTasks } from '../worker/services/reconcileReports.js';
 import { embeddingRetryBackoff, reconcileFailedEmbeddings, retryReportEmbedding } from '../worker/services/embeddingRecovery.js';
 
@@ -163,6 +163,29 @@ test('insufficient evidence stops automatic retries on the first attempt without
   await assert.rejects(processReport(f.job, f.services), UnrecoverableError);
   assert.equal(f.state.status, 'failed'); assert.equal(f.state.insights, null); assert.equal(f.generationCalls(), 0);
   assert.equal(f.stages[0].status, 'failed');
+});
+
+test('a rejected draft delivers a private source brief and reuses its evidence after a PDF retry', async () => {
+  const f = fixture();
+  f.services.generateAiReport = async () => { throw new ReportReviewError('Unsupported claim'); };
+  f.services.generatePDF = async () => { throw new Error('PDF host unavailable'); };
+  f.services.storeReportIntelligence = async () => { assert.fail('A source brief must not be indexed as a reviewed report'); };
+  await assert.rejects(processReport(f.job, f.services), /PDF host unavailable/);
+  assert.equal(f.state.status, 'pending');
+  assert.equal(f.state.verificationStatus, 'source_only');
+  assert.equal(f.state.score, null);
+  f.services.enrich = async () => { assert.fail('The saved evidence must survive a retry'); };
+  f.services.generateAiReport = f.services.enrich;
+  f.services.generatePDF = async (_lead, _enriched, brief) => {
+    assert.equal(brief.sources[0].excerpt, 'Evidence');
+    assert.equal(brief.auditScores, undefined);
+    return Buffer.from('pdf');
+  };
+  await processReport(f.job, f.services);
+  assert.equal(f.state.status, 'done');
+  assert.equal(f.state.artifactStatus, 'ready');
+  assert.equal(f.state.deliveryStatus, 'skipped');
+  assert.equal(f.state.chatEnabled, false);
 });
 
 test('failed embeddings are recorded separately without blocking the PDF or fallback chat', async t => {

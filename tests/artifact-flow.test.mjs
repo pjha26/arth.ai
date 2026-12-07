@@ -16,6 +16,17 @@ process.env.AUTH_SECRET = 'artifact-test-only-secret-with-32-characters';
 process.env.NEXT_PUBLIC_APP_URL = 'https://example.invalid';
 const { saveReportPdf, readReportPdf } = await import('../shared/storage.js');
 
+test('a source brief renders and round-trips as a private PDF without scores', { timeout: 30000 }, async () => {
+  const brief = { verificationStatus: 'source_only', sources: [{
+    id: 's1', title: 'Public product page', url: 'https://example.invalid/product',
+    retrievedAt: '2026-12-07T00:00:00.000Z', excerpt: 'The product imports invoice records.',
+  }] };
+  const pdf = await generatePDF({ companyName: 'Source Brief Fixture' }, {}, brief);
+  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+  const reference = await saveReportPdf(randomUUID(), pdf);
+  assert.deepEqual(await readReportPdf(reference), pdf);
+});
+
 test('real PDF and private storage survive worker retry before captured delivery', { timeout: 60000 }, async t => {
   let privateRequests = 0;
   const server = createServer((request, response) => { privateRequests++; response.end('Private network resource'); });

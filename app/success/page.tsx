@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { PublicHeader } from "@/components/ResearchShell";
 import { EvidenceRule } from "@/components/EvidenceRule";
-import { deliveryCopy, shouldPollReport } from "@/shared/status.js";
+import { deliveryCopy, shouldPollReport, SOURCE_BRIEF_STATUS, SOURCE_BRIEF_NOTE } from "@/shared/status.js";
 
 function SuccessContent() {
   const params  = useSearchParams();
@@ -16,6 +16,7 @@ function SuccessContent() {
   const [leadStatus,      setLeadStatus]      = useState<string>(jobId ? 'loading' : 'unavailable');
   const [elapsed,         setElapsed]         = useState(0);
   const [pdfReady,        setPdfReady]        = useState(false);
+  const [sourceOnly, setSourceOnly] = useState(false);
   const [deliveryStatus, setDeliveryStatus] = useState("pending");
   const [statusError, setStatusError] = useState<string | null>(null);
   const [statusDelayed, setStatusDelayed] = useState(false);
@@ -70,6 +71,7 @@ function SuccessContent() {
         if (Number.isFinite(createdAt)) setElapsed(Math.max(0, Math.floor((Date.now() - createdAt) / 1000)));
         setStatusDelayed(false);
         setLeadStatus(lead.status); setDeliveryStatus(lead.deliveryStatus);
+        setSourceOnly(lead.verificationStatus === SOURCE_BRIEF_STATUS);
         if (lead.companyName) setCompany(lead.companyName);
         setDescription(lead.description); setIndustry(lead.industry);
         setCompanySize(lead.companySize); setAiSummary(lead.aiSummary);
@@ -130,9 +132,9 @@ function SuccessContent() {
       <main className="ui-document">
         <header className="ui-document-cover" aria-live="polite">
           <p className="ui-label">Report status</p>
-          <h1 className="ui-display">{ready ? "Your report is ready" : unavailable ? "Report unavailable" :
+          <h1 className="ui-display">{ready ? (sourceOnly ? "Your source brief is ready" : "Your report is ready") : unavailable ? "Report unavailable" :
             loading ? "Checking your report" : queued ? "Your report is queued" : `Researching ${company}`}</h1>
-          <p>{ready ? deliveryCopy(deliveryStatus)
+          <p>{ready ? (sourceOnly ? SOURCE_BRIEF_NOTE : deliveryCopy(deliveryStatus))
             : unavailable ? statusError || (jobId ? "The report could not be completed. Contact the team to review your request." : "Open your private link or start a new request.")
             : loading ? "Checking the latest status of your request."
             : queued ? elapsed >= 240
@@ -169,10 +171,10 @@ function SuccessContent() {
         )}
         {(ready || pdfReady) && jobId && (
           <section className="ui-document-section">
-            <h2 className="ui-step-title">Your research dossier</h2>
-            {aiSummary && <p>{aiSummary}</p>}
+            <h2 className="ui-step-title">{sourceOnly ? "Your source brief" : "Your research dossier"}</h2>
+            {aiSummary && !sourceOnly && <p>{aiSummary}</p>}
             <div className="ui-actions ui-document-actions">
-              {ready && <Link className="ui-button" href={`/report/${jobId}`}>Open report and chat →</Link>}
+              {ready && <Link className="ui-button" href={`/report/${jobId}`}>{sourceOnly ? "Open source brief →" : "Open report and chat →"}</Link>}
               {pdfReady && <a className="ui-button ui-button-secondary" href={`/api/leads/${jobId}/download`} download>Download PDF</a>}
             </div>
           </section>

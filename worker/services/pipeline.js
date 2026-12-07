@@ -1,6 +1,16 @@
 import { UnrecoverableError } from 'bullmq';
+import { APICallError, NoObjectGeneratedError, RetryError } from 'ai';
 import { reportJobSchema } from '../../shared/jobs.js';
-import { INSUFFICIENT_RESEARCH_EVIDENCE, readinessScore } from '../../shared/report.js';
+import { INSUFFICIENT_RESEARCH_EVIDENCE, ReportReviewError, readinessScore } from '../../shared/report.js';
+import { SOURCE_BRIEF_NOTE, SOURCE_BRIEF_STATUS } from '../../shared/status.js';
+
+function analysisUnavailable(error) {
+  const cause = RetryError.isInstance(error) ? error.lastError : error;
+  return cause instanceof ReportReviewError || APICallError.isInstance(cause) ||
+    NoObjectGeneratedError.isInstance(cause) || ['AbortError', 'TimeoutError'].includes(cause?.name);
+}
+
+const failureMessage = error => (error.message?.trim() || error.name || 'Report step failed').slice(0, 500);
 
 export async function processReport(job, services) {
   const { prisma, enrich, generateAiReport, generatePDF, saveReportPdf, storeReportIntelligence } = services;
@@ -19,21 +29,32 @@ export async function processReport(job, services) {
       await prisma.pipelineStage.update({ where: { id: entry.id }, data: { status: 'done' } });
       return result;
     } catch (error) {
-      await prisma.pipelineStage.update({ where: { id: entry.id }, data: { status: 'failed', message: error.message.slice(0, 500) } });
+      await prisma.pipelineStage.update({ where: { id: entry.id }, data: { status: 'failed', message: failureMessage(error) } });
       throw error;
     }
   }
   try {
     let insights = row.insights;
+    let sourceOnly = row.verificationStatus === SOURCE_BRIEF_STATUS;
     let enriched;
-    if (!insights || row.verificationStatus !== 'reviewed') {
+    if (!insights || (!sourceOnly && row.verificationStatus !== 'reviewed')) {
       enriched = await stage('enrich', () => enrich(lead, data.companyId, row.freshResearch));
-      insights = await stage('ai_report', () => generateAiReport(lead, enriched, reportId, data.companyId));
-      // Sources and the reviewed report form a single recoverable checkpoint.
+      try {
+        insights = await stage('ai_report', () => generateAiReport(lead, enriched, reportId, data.companyId));
+        sourceOnly = false;
+      } catch (error) {
+        if (!enriched.sources?.length || !analysisUnavailable(error)) throw error;
+        sourceOnly = true;
+        insights = { verificationStatus: SOURCE_BRIEF_STATUS, executiveSummary: SOURCE_BRIEF_NOTE, sources: enriched.sources };
+      }
+      // Resume artifact creation from the saved analysis or source brief.
       await prisma.$transaction(async tx => {
         await tx.reportSource.deleteMany({ where: { reportId } });
         await tx.reportSource.createMany({ data: enriched.sources.map(s => ({ ...s, id: `${reportId}-${s.id}`, reportId, retrievedAt: new Date(s.retrievedAt), publishedAt: s.publishedAt ? new Date(s.publishedAt) : null })) });
-        await tx.report.update({ where: { id: reportId }, data: { insights, aiSummary: insights.executiveSummary, verificationStatus: 'reviewed', score: readinessScore(insights) } });
+        await tx.report.update({ where: { id: reportId }, data: {
+          insights, aiSummary: insights.executiveSummary, verificationStatus: sourceOnly ? SOURCE_BRIEF_STATUS : 'reviewed',
+          score: sourceOnly ? null : readinessScore(insights),
+        } });
       }, { timeout: 20000 });
     }
     if (row.artifactStatus !== 'ready' || !row.pdfUrl) {
@@ -43,13 +64,16 @@ export async function processReport(job, services) {
       });
       row = await prisma.report.update({ where: { id: reportId }, data: { pdfUrl: reference, artifactStatus: 'ready' } });
     }
-    await stage('embedding', () => storeReportIntelligence(lead, insights, data.companyId, reportId))
+    if (!sourceOnly) await stage('embedding', () => storeReportIntelligence(lead, insights, data.companyId, reportId))
       .catch(() => console.warn('Embedding unavailable; full report context retained:', reportId));
-    await prisma.report.update({ where: { id: reportId }, data: { status: 'done', generatedAt: row.generatedAt || new Date(), chatEnabled: true } });
+    await prisma.report.update({ where: { id: reportId }, data: {
+      status: 'done', generatedAt: row.generatedAt || new Date(), chatEnabled: !sourceOnly,
+      ...(sourceOnly ? { deliveryStatus: 'skipped' } : {}),
+    } });
   } catch (error) {
     const noEvidence = error.message === INSUFFICIENT_RESEARCH_EVIDENCE;
     const finalAttempt = noEvidence || job.attemptsMade + 1 >= (job.opts.attempts || 1);
-    await prisma.report.update({ where: { id: reportId }, data: { status: finalAttempt ? 'failed' : 'pending', dispatchedAt: finalAttempt ? row.dispatchedAt : new Date(), errorMessage: error.message.slice(0, 500) } });
+    await prisma.report.update({ where: { id: reportId }, data: { status: finalAttempt ? 'failed' : 'pending', dispatchedAt: finalAttempt ? row.dispatchedAt : new Date(), errorMessage: failureMessage(error) } });
     if (noEvidence) throw new UnrecoverableError(error.message);
     throw error;
   }

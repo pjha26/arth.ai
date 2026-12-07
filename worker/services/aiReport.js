@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { setTimeout } from 'node:timers/promises';
 import { measureModelCall } from '../../shared/usage.js';
 import { budgetedModelFetch } from '../../shared/model-budget.js';
-import { reportCitationOptions, hasEvidenceQuote, validateEvidence } from '../../shared/report.js';
+import { reportCitationOptions, hasEvidenceQuote, validateEvidence, ReportReviewError } from '../../shared/report.js';
 import { captureWebsiteScreenshot } from './visualAnalysis.js';
 
 const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY, fetch: budgetedModelFetch('google') });
@@ -114,7 +114,8 @@ ${groqPilot ? 'Keep pilot recommendations conditional. Refer to the stated chall
       draft.techStack = [];
       draft.signals = [];
     }
-    validateEvidence(draft, enriched.sources);
+    try { validateEvidence(draft, enriched.sources); }
+    catch (error) { throw new ReportReviewError(error.message, { cause: error }); }
     return draft;
   };
   progress('[Review] Checking the full report against original source excerpts.');
@@ -128,7 +129,7 @@ ${groqPilot ? 'Keep pilot recommendations conditional. Refer to the stated chall
     draft = await writeDraft(review.reason.slice(0, 400));
     review = await reviewDraft(draft);
   }
-  if (!review.approved) throw new Error(`Report requires evidence review: ${review.reason.slice(0, 400)}`);
+  if (!review.approved) throw new ReportReviewError(`Report requires evidence review: ${review.reason.slice(0, 400)}`);
   let visualIntelligence;
   const snapshot = reportProvider() === 'google' ? await captureWebsiteScreenshot(enriched.rootDomain) : null;
   if (snapshot) {

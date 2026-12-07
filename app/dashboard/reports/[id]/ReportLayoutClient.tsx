@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReportView } from "@/lib/ui-types";
 import { useState, type FormEvent, type ReactNode } from "react";
 import ReportChatUI from "./ReportChatUI";
+import { SOURCE_BRIEF_STATUS } from "@/shared/status.js";
 import "./report-chat.css";
 
 type ReviewableAlert = {
@@ -67,6 +68,7 @@ export default function ReportLayoutClient({ report, alert, qualification }: { r
 
   const pdfUrl = report.artifactStatus === 'ready' && report.pdfUrl ? `/api/leads/${report.id}/download` : null;
   const pdfSrc = pdfUrl ? `${pdfUrl}#page=${pdfPage}&zoom=${pdfZoom}` : null;
+  const sourceOnly = report.verificationStatus === SOURCE_BRIEF_STATUS;
 
   return (
     <>
@@ -81,11 +83,12 @@ export default function ReportLayoutClient({ report, alert, qualification }: { r
               <div className="cr-company-initial">
                 {report.company.name.charAt(0).toUpperCase()}
               </div>
-              <h1 className="cr-company-name">{report.company.name} Intelligence Report</h1>
+              <h1 className="cr-company-name">{report.company.name} {sourceOnly ? "Source Brief" : "Intelligence Report"}</h1>
             </div>
           </div>
           <div className="cr-topbar-right">
-            {!isChatOpen && (
+            {sourceOnly && <Link href={`/report/${report.id}`} className="cr-btn-outline">View sources</Link>}
+            {!sourceOnly && !isChatOpen && (
               <button 
                 onClick={() => setIsChatOpen(true)}
                 className="cr-btn-outline"
@@ -152,7 +155,7 @@ export default function ReportLayoutClient({ report, alert, qualification }: { r
           </div>
 
           {/* ── Chat Panel ── */}
-          {isChatOpen && (
+          {!sourceOnly && isChatOpen && (
             <ReportChatUI report={report} onClose={() => setIsChatOpen(false)} />
           )}
         </div>

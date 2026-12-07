@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { PublicHeader } from "@/components/ResearchShell";
 import { EvidenceRule, ReadingTrace } from "@/components/EvidenceRule";
 import { reportSchema } from "@/shared/report.js";
+import { SOURCE_BRIEF_STATUS, SOURCE_BRIEF_NOTE } from "@/shared/status.js";
 import LeadChatUI from "./LeadChatUI";
 
 export default async function PublicReportPage({ params }: { params: Promise<{ id: string }> }) {
@@ -13,13 +14,14 @@ export default async function PublicReportPage({ params }: { params: Promise<{ i
 
   const report = await prisma.report.findUnique({
     where: { id },
-    include: { company: true, sources: { select: { id: true, title: true, url: true } } },
+    include: { company: true, sources: { orderBy: { id: "asc" }, select: { id: true, title: true, url: true, excerpt: true, retrievedAt: true } } },
   });
   if (!report || (!access.staff && access.leadId !== report.leadId)) notFound();
 
   await prisma.reportEvent.create({ data: { reportId: id, type: "view", actor: access.staff ? "staff" : access.leadId } });
   const company = report.company?.name || "Your company";
   const ready = report.status === "done";
+  const sourceOnly = ready && report.verificationStatus === SOURCE_BRIEF_STATUS;
   const pdf = report.artifactStatus === "ready" && report.pdfUrl ? `/api/leads/${id}/download` : null;
   const parsed = ready && report.verificationStatus === "reviewed" ? reportSchema.safeParse(report.insights) : null;
   const research = parsed?.success ? parsed.data : null;
@@ -31,11 +33,23 @@ export default async function PublicReportPage({ params }: { params: Promise<{ i
       {research && <ReadingTrace />}
       <main className="ui-document">
         <header className="ui-document-cover">
-          <p className="ui-label">Private research report</p>
+          <p className="ui-label">{sourceOnly ? "Private source brief" : "Private research report"}</p>
           <h1 className="ui-display">{company}</h1>
-          <p>{summary || (ready ? "Your research report is ready to review." : "Check the status of your research below.")}</p>
+          <p>{sourceOnly ? SOURCE_BRIEF_NOTE : summary || (ready ? "Your research report is ready to review." : "Check the status of your research below.")}</p>
         </header>
-        {ready ? (
+        {sourceOnly ? (
+          <section className="ui-document-section" aria-labelledby="sources-title">
+            <h2 id="sources-title" className="ui-step-title">Company website excerpts</h2>
+            <EvidenceRule />
+            <ol className="ui-ruled-list">
+              {report.sources.map(source => <li key={source.id}>
+                <a className="ui-text-link" href={source.url} target="_blank" rel="noreferrer">{source.title || source.url} ↗</a>
+                <p className="ui-help">Retrieved <time dateTime={source.retrievedAt.toISOString()}>{source.retrievedAt.toISOString().slice(0, 10)}</time></p>
+                <blockquote className="ui-evidence-quote"><q>{source.excerpt.slice(0, 1600)}</q></blockquote>
+              </li>)}
+            </ol>
+          </section>
+        ) : ready ? (
           <>
             <nav className="ui-document-links" aria-label="Report sections">
               {research && <a href="#findings">Evidence</a>}

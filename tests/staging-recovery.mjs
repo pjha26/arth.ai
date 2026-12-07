@@ -95,15 +95,26 @@ try {
     const lead = await prisma.lead.create({ data: { companyId: company.id, email: `fault-${randomUUID()}@example.invalid`, painPoints: 'Controlled failure fixture' } });
     const report = await prisma.report.create({ data: { companyId: company.id, leadId: lead.id, freshResearch: true } });
     start(report.id, '', scenario);
-    const failed = await until(async () => {
+    const sourceOnly = scenario === 'quota' || scenario === 'review-outage';
+    const result = await until(async () => {
       const row = await prisma.report.findUnique({ where: { id: report.id } });
-      return row.status === 'failed' ? row : null;
-    }, `Fault ${scenario} did not produce an explicit failure`);
+      return row.status === (sourceOnly ? 'done' : 'failed') ? row : null;
+    }, `Fault ${scenario} did not reach the expected final state`);
     await stop();
-    assert.equal(failed.insights, null); assert.equal(failed.pdfUrl, null); assert.equal(failed.score, null);
+    assert.equal(result.score, null);
+    if (sourceOnly) {
+      assert.equal(result.verificationStatus, 'source_only');
+      assert.equal(result.artifactStatus, 'ready');
+      assert.match(result.pdfUrl, /^local:/);
+      assert.equal(result.chatEnabled, false);
+      assert.equal(result.deliveryStatus, 'skipped');
+    } else {
+      assert.equal(result.insights, null);
+      assert.equal(result.pdfUrl, null);
+    }
     const events = (await readFile('.data/staging/provider-events.jsonl', 'utf8')).trim().split('\n').map(JSON.parse);
     assert.equal(events.filter(event => event.provider === 'resend-attempt' && event.key === `report-${report.id}`).length, 0);
-    checks.push(scenario); console.log('PASS explicit failure', scenario);
+    checks.push(scenario); console.log('PASS report outcome', scenario);
   }
   const ids = [], startedAt = Date.now();
   for (let index = 0; index < 5; index++) {

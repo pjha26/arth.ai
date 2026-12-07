@@ -1,4 +1,6 @@
 export const isResearchActive = status => ['pending', 'processing'].includes(status);
+export const SOURCE_BRIEF_STATUS = 'source_only';
+export const SOURCE_BRIEF_NOTE = 'AI analysis is unavailable. This brief contains excerpts from the company website. Its statements are self-reported.';
 
 export function shouldPollReport(status, deliveryStatus) {
   return isResearchActive(status) || status === 'done' && ['pending', 'sending'].includes(deliveryStatus);

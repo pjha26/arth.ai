@@ -2,6 +2,7 @@ import puppeteer from "puppeteer";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
+import { SOURCE_BRIEF_STATUS, SOURCE_BRIEF_NOTE } from "../../shared/status.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -10,11 +11,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  * Renders the HTML template with injected lead/report data.
  */
 export async function generatePDF(lead, enriched, report) {
-  const templatePath = join(__dirname, "../templates/report.html");
-  let template = readFileSync(templatePath, "utf-8");
-
-  // Inject data into template
-  template = injectData(template, lead, enriched, report);
+  const template = report.verificationStatus === SOURCE_BRIEF_STATUS
+    ? sourceBriefHtml(lead.companyName, report.sources)
+    : injectData(readFileSync(join(__dirname, "../templates/report.html"), "utf-8"), lead, enriched, report);
 
   const browser = await puppeteer.launch({
     headless: true,
@@ -39,6 +38,16 @@ export async function generatePDF(lead, enriched, report) {
   } finally {
     await browser.close();
   }
+}
+
+function sourceBriefHtml(company, sources) {
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Source brief</title>
+    <style>body{margin:40px;font:14px/1.5 Arial,sans-serif;color:#17253a}
+    section{break-inside:avoid;border-top:1px solid #aaa;margin-top:20px}p{overflow-wrap:anywhere}</style>
+    <body><h1>${escapeHtml(company)} · Source brief</h1><p>${escapeHtml(SOURCE_BRIEF_NOTE)}</p>
+    ${sources.map(source => `<section><h2>${escapeHtml(source.title || source.url)}</h2>
+      <p>${escapeHtml(source.url)}</p><p>Retrieved ${escapeHtml(source.retrievedAt)}</p>
+      <p><q>${escapeHtml(source.excerpt.slice(0,1600))}</q></p></section>`).join('')}</body></html>`;
 }
 
 function toTitleCase(str) {
