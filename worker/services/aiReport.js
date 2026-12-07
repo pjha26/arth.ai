@@ -89,7 +89,8 @@ Separate website self-reported statements from independently established facts. 
 An insight may be verified only when its evidence contains valid source IDs and directly supports its text. Otherwise mark inferred or speculative with uncertainty visible in the wording.
 Scores are subjective 1–10 assessments with explicit reasons and limits, never measured performance. Explain absent evidence in the reasons. Do not invent conversions, load time, ROI, revenue, or savings.
 In auditScores, output digitalReadiness, automationPotential, and growthIndex as plain integers. Put the explanations in the corresponding Reason fields. Keep each prose field concise.
-${persona[lead.personaType] || persona.general} Return no market signals unless the source establishes a dated event.`,
+${persona[lead.personaType] || persona.general} Return no market signals unless the source establishes a dated event.
+${groqPilot ? 'Keep pilot recommendations conditional. Refer to the stated challenge and propose questions or tests. Never assert a company uses a specific technology or product, has a particular market rank, or has a known growth rate.' : ''}`,
       prompt: JSON.stringify({ company: lead.companyName, persona: lead.personaType, challengeTags: lead.challengeTags, prospectContext: lead.painPoints,
         sources: groqPilot ? sources.map(({ id, title, url }) => ({ id, title, url })) : sources, specialists, citationOptions: references, reviewFeedback }) });
     const resolveInsightEvidence = item => ({
@@ -97,10 +98,22 @@ ${persona[lead.personaType] || persona.general} Return no market signals unless 
     });
     const draft = {
       ...output,
-      claims: output.claims.map(({ text, evidenceId }) => ({ text, ...references[evidenceId] })),
+      claims: output.claims.map(({ text, evidenceId }) => ({
+        text: groqPilot ? 'Statement from the company website' : text, ...references[evidenceId],
+      })),
       painPoints: output.painPoints.map(resolveInsightEvidence),
       aiOpportunities: output.aiOpportunities.map(resolveInsightEvidence),
     };
+    if (groqPilot) {
+      // Attribute factual material to the saved quotations and keep unsourced profile fields explicit.
+      const unknown = 'Not established from available evidence';
+      draft.executiveSummary = 'This report collects excerpts from the company website and proposes follow-up questions for the stated challenge.';
+      draft.marketPosition = { reasoning: 'The company excerpts do not independently establish market position.', content: unknown };
+      draft.fundingStage = unknown;
+      draft.digitalPresence = 'Public pages were reviewed. Website performance was not measured.';
+      draft.techStack = [];
+      draft.signals = [];
+    }
     validateEvidence(draft, enriched.sources);
     return draft;
   };
