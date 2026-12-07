@@ -8,6 +8,25 @@ import { Redis } from '@upstash/redis';
 import { limitRequest } from '../shared/rate-limit.js';
 import { readBoundedJson } from '../shared/request-json.js';
 import { budgetedModelFetch } from '../shared/model-budget.js';
+import { reportCitationOptions, validateEvidence } from '../shared/report.js';
+
+test('writer schema binds citation quotes to their source and rejects invented evidence IDs', () => {
+  const sources = [
+    { id: 'source-one', excerpt: 'Customers upload invoices before their scheduled onboarding call.' },
+    { id: 'source-two', excerpt: 'New projects begin with a discovery workshop and a written proposal.' },
+  ];
+  const findings = [{ sourceId: 'source-one', quote: 'Customers upload invoices' }];
+  const { schema, references } = reportCitationOptions(sources, findings);
+  const claims = schema.shape.claims;
+  const claim = { text: 'Invoice upload is part of onboarding.', evidenceId: 'E1' };
+  assert.ok(claims.safeParse([claim]).success);
+  assert.equal(claims.safeParse([{ ...claim, evidenceId: 'invented' }]).success, false);
+  assert.deepEqual(references.E1, findings[0]);
+  assert.equal(schema.shape.painPoints.element.shape.evidence.safeParse(['invented']).success, false);
+  validateEvidence({ claims: [{ text: claim.text, ...references.E1 }], painPoints: [], aiOpportunities: [] }, sources);
+  assert.equal(reportCitationOptions([sources[0]], []).references.E1.quote, sources[0].excerpt);
+  assert.throws(() => reportCitationOptions([{ id: 'tiny', excerpt: 'Short' }], []), /Insufficient/);
+});
 
 test('model requests fail closed on a shared pilot budget, with separate provider counters', async t => {
   const env = { FREE_PILOT_MODE: 'true', UPSTASH_REDIS_REST_URL: 'https://example.invalid',
@@ -104,7 +123,6 @@ test('pagination rejects non-integers and unbounded offsets before database acce
     assert.equal(pageNumber(input), null, input);
   }
 });
-import { validateEvidence } from '../shared/report.js';
 import { chatSchema, latestText, uiMessage, waitForFirstText, validProbability } from '../shared/chat.js';
 import { summarizeAnalytics } from '../shared/analytics.js';
 import { candidateFit } from '../shared/discovery.js';

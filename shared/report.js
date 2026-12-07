@@ -27,6 +27,25 @@ export function hasEvidenceQuote(sources, { sourceId, quote }) {
   return Boolean(source && excerpt.length >= 10 && normalize(source.excerpt).includes(excerpt));
 }
 
+export function reportCitationOptions(sources, findings) {
+  const sourceIds = z.enum(sources.map(source => source.id));
+  const references = Object.fromEntries(sources.flatMap(source => {
+    const quotes = findings.filter(fact => fact.sourceId === source.id && hasEvidenceQuote(sources, fact))
+      .map(fact => fact.quote);
+    const excerpt = source.excerpt.trim().slice(0, 400);
+    if (excerpt.length >= 10) quotes.push(excerpt);
+    return [...new Set(quotes)].map(quote => ({ sourceId: source.id, quote }));
+  }).map((reference, index) => [`E${index + 1}`, reference]));
+  const ids = Object.keys(references);
+  if (!ids.length) throw new Error(INSUFFICIENT_RESEARCH_EVIDENCE);
+  const schema = reportSchema.extend({
+    claims: z.array(z.object({ text: z.string(), evidenceId: z.enum(ids) })).min(1).max(20),
+    painPoints: reportSchema.shape.painPoints.element.extend({ evidence: z.array(sourceIds) }).array().min(1).max(5),
+    aiOpportunities: reportSchema.shape.aiOpportunities.element.extend({ evidence: z.array(sourceIds) }).array().min(1).max(5),
+  });
+  return { schema, references };
+}
+
 export function validateEvidence(report, sources) {
   const ids = new Set(sources.map(s => s.id));
   for (const claim of report.claims) {
