@@ -8,6 +8,7 @@ export type ReportInsights = Partial<z.infer<typeof reportSchema>> & {
 export interface ReportView {
   id: string; score: number | null; status: string; personaType: string;
   artifactStatus?: string;
+  verificationStatus: string;
   pdfUrl?: string | null;
   insights: ReportInsights | null;
   company: { name: string; industry: string | null; signals?: { severity: string; type: string; detectedAt: string; data?: { message?: string } }[] };
@@ -15,7 +16,7 @@ export interface ReportView {
 export interface CRMReport extends ReportView {
   companyName: string; email: string; fullName: string; painPoints: string; website: string;
   industry: string | null; companySize: string | null; createdAt: string;
-  intentProbability: number | null; intentStatus: string; verificationStatus: string; artifactStatus: string; deliveryStatus: string;
+  intentProbability: number | null; intentStatus: string; artifactStatus: string; deliveryStatus: string;
   salesStatus: string;
   leadSource: string | null;
 }
