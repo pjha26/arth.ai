@@ -9,6 +9,7 @@ const directory = path.resolve('.data/staging');
 const fixtureText = 'Staging Research Company builds accounting software for small business teams. Its public product page describes invoice tracking, reconciliation, and reporting. The product has an API for importing transaction records. This is controlled integration-test evidence, not a real prospect or independent market research. No funding, staff size, revenue, conversion rate, or savings are stated.';
 const source = 'https://www.iana.org';
 const reportPilot = process.env.ARTHAI_REPORT_PILOT_FIXTURE === '1';
+let rejectedDraft = false;
 const originalAdapter = axios.getAdapter(axios.defaults.adapter);
 axios.defaults.adapter = async config => {
   const url = new URL(config.url);
@@ -110,6 +111,9 @@ globalThis.fetch = async (input, init) => {
       return json(generation({ findings, missing: Array.from({ length: reportPilot ? 6 : 1 }, () => 'Independent funding and growth evidence') }));
     }
     if (system.startsWith('You write evidence-backed company research.')) {
+      if (process.env.ARTHAI_SCENARIO === 'review-revision' && rejectedDraft && !data.reviewFeedback?.includes('unsupported market claim')) {
+        throw new Error('Writer revision did not receive review feedback');
+      }
       if (reportPilot && data.specialists.some(result => result.findings.length !== 6 || result.missing.length !== 5)) throw new Error('Pilot exceeded the specialist findings limit');
       if (reportPilot && data.specialists.some(result => result.findings.some(finding => finding.quote === 'Fabricated specialist quote'))) {
         throw new Error('Unsupported specialist findings reached the report writer');
@@ -123,6 +127,11 @@ globalThis.fetch = async (input, init) => {
     }
     if (system.startsWith('Independently audit every section')) {
       if (process.env.ARTHAI_SCENARIO === 'review-outage') return json({ error: { code: 503, message: 'Controlled verifier outage', status: 'UNAVAILABLE' } }, 503);
+      if (process.env.ARTHAI_SCENARIO === 'review-revision' && !rejectedDraft) {
+        rejectedDraft = true;
+        await log({ provider: 'google-fixture', action: 'review-rejected' });
+        return json(generation({ approved: false, reason: 'Remove the unsupported market claim.' }));
+      }
       await log({ provider: 'google-fixture', action: 'review' }); return json(generation({ approved: true, reason: 'Controlled integration fixture; semantic accuracy is not being evaluated.' }));
     }
     throw new Error('Unrecognized model operation in staging fixture');

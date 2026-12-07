@@ -31,8 +31,10 @@ export function reportCitationOptions(sources, findings) {
   const references = Object.fromEntries(sources.flatMap(source => {
     const quotes = findings.filter(fact => fact.sourceId === source.id && hasEvidenceQuote(sources, fact))
       .map(fact => fact.quote);
-    const excerpt = source.excerpt.trim().slice(0, 400);
-    if (excerpt.length >= 10) quotes.push(excerpt);
+    for (let offset = 0; offset < Math.min(source.excerpt.length, 1600); offset += 400) {
+      const excerpt = source.excerpt.slice(offset, offset + 400).trim();
+      if (excerpt.length >= 10) quotes.push(excerpt);
+    }
     return [...new Set(quotes)].map(quote => ({ sourceId: source.id, quote }));
   }).map((reference, index) => [`E${index + 1}`, reference]));
   const ids = Object.keys(references);

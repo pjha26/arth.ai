@@ -67,6 +67,12 @@ test('report pilot validates first and preserves generated and insufficient-evid
     ['google-fixture', 'research'], ['google-fixture', 'research'], ['google-fixture', 'research'], ['google-fixture', 'writer'], ['google-fixture', 'review'],
   ]);
 
+  env.ARTHAI_SCENARIO = 'review-revision';
+  const revised = run('--live');
+  assert.equal(revised.status, 0, revised.error?.message ?? revised.stderr);
+  const revisionEvents = (await readFile(eventsPath, 'utf8')).trim().split('\n').map(JSON.parse);
+  assert.deepEqual(revisionEvents.slice(-4).map(event => event.action), ['writer', 'review-rejected', 'writer', 'review']);
+
   env.ARTHAI_SCENARIO = 'pilot-truncated';
   const failed = run('--live');
   assert.equal(failed.status, 1, failed.stderr);
