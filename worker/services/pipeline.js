@@ -34,7 +34,7 @@ export async function processReport(job, services) {
         await tx.reportSource.deleteMany({ where: { reportId } });
         await tx.reportSource.createMany({ data: enriched.sources.map(s => ({ ...s, id: `${reportId}-${s.id}`, reportId, retrievedAt: new Date(s.retrievedAt), publishedAt: s.publishedAt ? new Date(s.publishedAt) : null })) });
         await tx.report.update({ where: { id: reportId }, data: { insights, aiSummary: insights.executiveSummary, verificationStatus: 'reviewed', score: readinessScore(insights) } });
-      });
+      }, { timeout: 20000 });
     }
     if (row.artifactStatus !== 'ready' || !row.pdfUrl) {
       const reference = await stage('pdf', async () => {

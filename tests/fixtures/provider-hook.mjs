@@ -115,7 +115,9 @@ globalThis.fetch = async (input, init) => {
         throw new Error('Unsupported specialist findings reached the report writer');
       }
       await log({ provider: 'google-fixture', action: 'writer' });
-      return json(generation(report(data)));
+      const draft = report(data);
+      const evidenceId = Object.keys(data.citationOptions)[0];
+      return json(generation({ ...draft, claims: draft.claims.map(({ text }) => ({ text, evidenceId })) }));
     }
     if (system.startsWith('Independently audit every section')) {
       if (process.env.ARTHAI_SCENARIO === 'review-outage') return json({ error: { code: 503, message: 'Controlled verifier outage', status: 'UNAVAILABLE' } }, 503);
