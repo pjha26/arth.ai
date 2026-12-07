@@ -117,7 +117,9 @@ globalThis.fetch = async (input, init) => {
       await log({ provider: 'google-fixture', action: 'writer' });
       const draft = report(data);
       const evidenceId = Object.keys(data.citationOptions)[0];
-      return json(generation({ ...draft, claims: draft.claims.map(({ text }) => ({ text, evidenceId })) }));
+      const cite = item => ({ ...item, evidence: item.evidence.map(() => evidenceId) });
+      return json(generation({ ...draft, claims: draft.claims.map(({ text }) => ({ text, evidenceId })),
+        painPoints: draft.painPoints.map(cite), aiOpportunities: draft.aiOpportunities.map(cite) }));
     }
     if (system.startsWith('Independently audit every section')) {
       if (process.env.ARTHAI_SCENARIO === 'review-outage') return json({ error: { code: 503, message: 'Controlled verifier outage', status: 'UNAVAILABLE' } }, 503);

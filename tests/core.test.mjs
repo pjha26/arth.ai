@@ -23,6 +23,7 @@ test('writer schema binds citation quotes to their source and rejects invented e
   assert.equal(claims.safeParse([{ ...claim, evidenceId: 'invented' }]).success, false);
   assert.deepEqual(references.E1, findings[0]);
   assert.equal(schema.shape.painPoints.element.shape.evidence.safeParse(['invented']).success, false);
+  assert.ok(schema.shape.painPoints.element.shape.evidence.safeParse(['E1']).success);
   validateEvidence({ claims: [{ text: claim.text, ...references.E1 }], painPoints: [], aiOpportunities: [] }, sources);
   assert.equal(reportCitationOptions([sources[0]], []).references.E1.quote, sources[0].excerpt);
   assert.throws(() => reportCitationOptions([{ id: 'tiny', excerpt: 'Short' }], []), /Insufficient/);

@@ -28,7 +28,6 @@ export function hasEvidenceQuote(sources, { sourceId, quote }) {
 }
 
 export function reportCitationOptions(sources, findings) {
-  const sourceIds = z.enum(sources.map(source => source.id));
   const references = Object.fromEntries(sources.flatMap(source => {
     const quotes = findings.filter(fact => fact.sourceId === source.id && hasEvidenceQuote(sources, fact))
       .map(fact => fact.quote);
@@ -38,10 +37,11 @@ export function reportCitationOptions(sources, findings) {
   }).map((reference, index) => [`E${index + 1}`, reference]));
   const ids = Object.keys(references);
   if (!ids.length) throw new Error(INSUFFICIENT_RESEARCH_EVIDENCE);
+  const evidenceId = z.enum(ids);
   const schema = reportSchema.extend({
-    claims: z.array(z.object({ text: z.string(), evidenceId: z.enum(ids) })).min(1).max(20),
-    painPoints: reportSchema.shape.painPoints.element.extend({ evidence: z.array(sourceIds) }).array().min(1).max(5),
-    aiOpportunities: reportSchema.shape.aiOpportunities.element.extend({ evidence: z.array(sourceIds) }).array().min(1).max(5),
+    claims: z.array(z.object({ text: z.string(), evidenceId })).min(1).max(20),
+    painPoints: reportSchema.shape.painPoints.element.extend({ evidence: z.array(evidenceId) }).array().min(1).max(5),
+    aiOpportunities: reportSchema.shape.aiOpportunities.element.extend({ evidence: z.array(evidenceId) }).array().min(1).max(5),
   });
   return { schema, references };
 }
