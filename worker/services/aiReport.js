@@ -50,7 +50,8 @@ export async function generateAiReport(lead, enriched, jobId) {
       if (!groqPilot || error.statusCode !== 429) throw error;
       const seconds = Number(error.responseHeaders?.['retry-after'] ?? 60);
       if (!Number.isFinite(seconds) || seconds > 60) throw error;
-      await setTimeout(Math.max(1, seconds + 1) * 1000);
+      // A full token window lets the retry complete even if other calls used the short wait.
+      await setTimeout(60000);
       return run();
     }
   };
