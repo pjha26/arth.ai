@@ -80,6 +80,7 @@ Missing funding, revenue, headcount, or competitor information must remain 'Not 
 Separate website self-reported statements from independently established facts. Recommendations and proposed benefits are hypotheses, not promises or verified facts.
 An insight may be verified only when its evidence contains valid source IDs and directly supports its text. Otherwise mark inferred or speculative with uncertainty visible in the wording.
 Scores are subjective 1–10 assessments with explicit reasons and limits, never measured performance. Explain absent evidence in the reasons. Do not invent conversions, load time, ROI, revenue, or savings.
+In auditScores, output digitalReadiness, automationPotential, and growthIndex as plain integers. Put the explanations in the corresponding Reason fields. Keep each prose field concise.
 ${persona[lead.personaType] || persona.general} Return no market signals unless the source establishes a dated event.`,
     prompt: JSON.stringify({ company: lead.companyName, persona: lead.personaType, challengeTags: lead.challengeTags, prospectContext: lead.painPoints, sources, specialists, citationOptions: references }) });
   const draft = { ...output, claims: output.claims.map(({ text, evidenceId }) => ({ text, ...references[evidenceId] })) };
