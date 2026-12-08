@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { PublicHeader } from "@/components/ResearchShell";
 import { EvidenceRule, ReadingTrace } from "@/components/EvidenceRule";
-import { reportSchema } from "@/shared/report.js";
+import { reportSchema, sourceSchema } from "@/shared/report.js";
 import { SOURCE_BRIEF_STATUS, SOURCE_BRIEF_NOTE } from "@/shared/status.js";
 import { isReportConnectionError, readReportWithRetry, recordReportAccess } from "@/lib/report-read";
 import LeadChatUI from "./LeadChatUI";
@@ -14,15 +14,28 @@ export default async function PublicReportPage({ params }: { params: Promise<{ i
   if (!access) return notFound();
 
   let report;
+  let sources: { id: string; title: string; url: string; excerpt: string; retrievedAt: string }[] = [];
   try {
     report = await readReportWithRetry(() => prisma.report.findUnique({
       where: { id },
       select: {
         leadId: true, status: true, artifactStatus: true, verificationStatus: true, pdfUrl: true,
         insights: true, aiSummary: true, company: { select: { name: true } },
-        sources: { orderBy: { id: "asc" }, select: { id: true, title: true, url: true, excerpt: true, retrievedAt: true } },
       },
     }));
+    if (report && (access.staff || access.leadId === report.leadId) && report.status === "done") {
+      const insights = report.insights as { sources?: unknown } | null;
+      const saved = sourceSchema.array().safeParse(insights?.sources);
+      if (saved.success && saved.data.length) {
+        sources = saved.data;
+      } else {
+        const stored = await readReportWithRetry(() => prisma.reportSource.findMany({
+          where: { reportId: id }, orderBy: { id: "asc" },
+          select: { id: true, title: true, url: true, excerpt: true, retrievedAt: true },
+        }));
+        sources = stored.map(source => ({ ...source, retrievedAt: source.retrievedAt.toISOString() }));
+      }
+    }
   } catch (error) {
     if (!isReportConnectionError(error)) throw error;
     return <>
@@ -62,9 +75,9 @@ export default async function PublicReportPage({ params }: { params: Promise<{ i
             <h2 id="sources-title" className="ui-step-title">Company website excerpts</h2>
             <EvidenceRule />
             <ol className="ui-ruled-list">
-              {report.sources.map(source => <li key={source.id}>
+              {sources.map(source => <li key={source.id}>
                 <a className="ui-text-link" href={source.url} target="_blank" rel="noreferrer">{source.title || source.url} ↗</a>
-                <p className="ui-help">Retrieved <time dateTime={source.retrievedAt.toISOString()}>{source.retrievedAt.toISOString().slice(0, 10)}</time></p>
+                <p className="ui-help">Retrieved <time dateTime={source.retrievedAt}>{source.retrievedAt.slice(0, 10)}</time></p>
                 <blockquote className="ui-evidence-quote"><q>{source.excerpt.slice(0, 1600)}</q></blockquote>
               </li>)}
             </ol>
@@ -82,7 +95,7 @@ export default async function PublicReportPage({ params }: { params: Promise<{ i
                 <EvidenceRule />
                 <ol className="ui-ruled-list">
                   {research.claims.map(({ text, sourceId, quote }, index) => {
-                    const source = report.sources.find(item => item.id === sourceId || item.id === `${id}-${sourceId}`);
+                    const source = sources.find(item => item.id === sourceId || item.id === `${id}-${sourceId}`);
                     return <li key={index}>
                       <strong>{text}</strong>
                       <blockquote className="ui-evidence-quote"><q>{quote}</q></blockquote>
