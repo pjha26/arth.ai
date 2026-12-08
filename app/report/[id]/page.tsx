@@ -5,6 +5,7 @@ import { PublicHeader } from "@/components/ResearchShell";
 import { EvidenceRule, ReadingTrace } from "@/components/EvidenceRule";
 import { reportSchema } from "@/shared/report.js";
 import { SOURCE_BRIEF_STATUS, SOURCE_BRIEF_NOTE } from "@/shared/status.js";
+import { readReportWithRetry, recordReportAccess } from "@/lib/report-read";
 import LeadChatUI from "./LeadChatUI";
 
 export default async function PublicReportPage({ params }: { params: Promise<{ id: string }> }) {
@@ -12,13 +13,13 @@ export default async function PublicReportPage({ params }: { params: Promise<{ i
   const access = await accessFor(id);
   if (!access) return notFound();
 
-  const report = await prisma.report.findUnique({
+  const report = await readReportWithRetry(() => prisma.report.findUnique({
     where: { id },
     include: { company: true, sources: { orderBy: { id: "asc" }, select: { id: true, title: true, url: true, excerpt: true, retrievedAt: true } } },
-  });
+  }));
   if (!report || (!access.staff && access.leadId !== report.leadId)) notFound();
 
-  await prisma.reportEvent.create({ data: { reportId: id, type: "view", actor: access.staff ? "staff" : access.leadId } });
+  recordReportAccess(id, access.staff ? "staff" : access.leadId, "view");
   const company = report.company?.name || "Your company";
   const ready = report.status === "done";
   const sourceOnly = ready && report.verificationStatus === SOURCE_BRIEF_STATUS;
