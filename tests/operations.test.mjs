@@ -1,7 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { measureModelCall, usageValues } from '../shared/usage.js';
-import { summarizeOperations } from '../shared/operations.js';
+import { describeReportQueue, summarizeOperations } from '../shared/operations.js';
+
+test('queue diagnostics distinguish an expired heartbeat from an unavailable check', () => {
+  const now = Date.parse('2026-12-08T00:00:00Z');
+  const state = { oldestPendingAt: new Date(now - 240000), oldestProcessingAt: null };
+  assert.deepEqual(describeReportQueue({ ...state, heartbeat: null }, now), {
+    worker: 'no_recent_heartbeat', lastHeartbeatAt: null, oldestPendingAgeMs: 240000, oldestProcessingAgeMs: null,
+  });
+  assert.equal(describeReportQueue(state, now).worker, 'unknown');
+  const heartbeat = new Date(now - 5000).toISOString();
+  assert.equal(describeReportQueue({ ...state, heartbeat }, now).worker, 'recent_heartbeat');
+});
 
 test('usage estimates require valid account rates and known token counts', () => {
   const before = process.env.AI_MODEL_PRICES;

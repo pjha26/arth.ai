@@ -1,3 +1,16 @@
+export const REPORT_WORKER_HEARTBEAT = 'arthai:reports:worker-heartbeat';
+export const REPORT_WORKER_HEARTBEAT_TTL_SECONDS = 180;
+
+export function describeReportQueue({ heartbeat, oldestPendingAt, oldestProcessingAt }, now = Date.now()) {
+  const ageMs = date => date == null ? null : Math.max(0, now - new Date(date).getTime());
+  return {
+    worker: heartbeat === undefined ? 'unknown' : heartbeat === null ? 'no_recent_heartbeat' : 'recent_heartbeat',
+    lastHeartbeatAt: heartbeat ?? null,
+    oldestPendingAgeMs: ageMs(oldestPendingAt),
+    oldestProcessingAgeMs: ageMs(oldestProcessingAt),
+  };
+}
+
 export function summarizeOperations(reports, calls) {
   const completed = reports.filter(report => report.status === 'done');
   const times = completed.filter(report => report.generatedAt != null).map(report => new Date(report.generatedAt) - new Date(report.createdAt)).filter(time => Number.isFinite(time) && time >= 0).sort((a, b) => a - b);

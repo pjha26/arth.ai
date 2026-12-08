@@ -19,6 +19,7 @@ import { reconcileIntentSlack } from './services/intentSlack.js';
 import { processFollowUp, reconcileFollowUps } from './services/followupWorker.js';
 import { processDiscoverySearch } from './services/discovery.js';
 import { checkCompanySignals } from './services/signals.js';
+import { REPORT_WORKER_HEARTBEAT, REPORT_WORKER_HEARTBEAT_TTL_SECONDS } from '../shared/operations.js';
 
 assertWorkerConfiguration(process.env);
 const connection = new IORedis(process.env.UPSTASH_REDIS_URL, { maxRetriesPerRequest: null, connectTimeout: 5000 });
@@ -49,7 +50,12 @@ async function reconcile() {
     const logFailure = (name, error) => console.error('Recovery task failed', name, error.message);
     await runRecoveryTasks([
       { name: 'follow-ups', run: () => reconcileFollowUps({ prisma, followupsQueue }) },
-      { name: 'reports', run: () => reconcilePendingReports({ prisma, leadsQueue }) },
+      { name: 'reports', run: async () => {
+        await reconcilePendingReports({ prisma, leadsQueue });
+        if (worker.isRunning() && !worker.isPaused() && connection.status === 'ready') {
+          await connection.set(REPORT_WORKER_HEARTBEAT, new Date().toISOString(), 'EX', REPORT_WORKER_HEARTBEAT_TTL_SECONDS);
+        }
+      } },
       { name: 'embeddings', run: async () => {
         embeddingRecoveryAfter = await reconcileFailedEmbeddings({ prisma, leadsQueue }, embeddingRecoveryAfter);
       } },
