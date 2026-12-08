@@ -137,7 +137,7 @@ function RequestForm() {
         {step === 0 && <>
           {input("fullName", "Full name", "text", "Alex Johnson", "name")}
           {input("email", "Business email", "email", "alex@yourcompany.com", "email")}
-          <p className="ui-help">We use this email to send your private report. Optional follow-up is a separate choice in the final step.</p>
+          <p className="ui-help">Use an email address you control. You can open your private report from the status page after submitting.</p>
         </>}
         {step === 1 && <>
           {input("website", "Company website", "url", "https://yourcompany.com", "url")}
@@ -170,7 +170,7 @@ function RequestForm() {
           <section className="ui-request-review" aria-labelledby={`${id}-review`}>
             <h3 id={`${id}-review`}>Review your request</h3>
             <dl>
-              <div><dt>Report recipient</dt><dd>{data.fullName} · {data.email}</dd></div>
+              <div><dt>Contact</dt><dd>{data.fullName} · {data.email}</dd></div>
               <div><dt>Company website</dt><dd>{data.website}</dd></div>
               <div><dt>Your role</dt><dd>{data.personaType}</dd></div>
               <div><dt>Research focus</dt><dd>{data.challengeTags?.join(", ") || "Choose at least one topic above."}</dd></div>
@@ -179,7 +179,7 @@ function RequestForm() {
           </section>
           <label className="ui-check"><input type="checkbox" checked={data.outreachConsent ?? false}
             onChange={event => update("outreachConsent", event.target.checked)} />
-            Send me optional follow-up emails about these recommendations. I can unsubscribe at any time.
+            Send me optional follow-up emails when available. I can unsubscribe at any time.
           </label>
         </>}
         {submitError && <p className="ui-error" role="alert">{submitError}</p>}
@@ -198,7 +198,7 @@ function RequestForm() {
 
 export default function FormPage() {
   return (
-    <IntakeShell title="Request a report" description="Share a company website and a business challenge. ArthAI will look for public evidence and send you a private report.">
+    <IntakeShell title="Request a report" description="Share a company website and a business challenge. Open your private report from this browser when the research is ready.">
       <Suspense fallback={<p className="ui-footnote">Loading request form…</p>}><RequestForm /></Suspense>
     </IntakeShell>
   );

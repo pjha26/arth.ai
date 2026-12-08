@@ -1,14 +1,20 @@
 # ArthAI
 
-[**Live deployment**](https://arth-ai-nu.vercel.app/) · [Request a report](https://arth-ai-nu.vercel.app/form) · [View the sample report](https://arth-ai-nu.vercel.app/#sample-report)
+[**Live deployment**](https://arth-ai-nu.vercel.app/) · [Request a report](https://arth-ai-nu.vercel.app/form) · [View the sample report](https://arth-ai-nu.vercel.app/#sample-report) · [Staff login](https://arth-ai-nu.vercel.app/login)
 
 ArthAI is an inbound research and CRM platform. A prospect shares a company website, their role, and a business challenge. ArthAI researches public sources and creates a private report with cited findings, evidence gaps, and practical next steps. Staff can track the request, delivery status, and sales outcome in the CRM.
+
+## Try the live demo
+
+1. Open **View the sample report** to see how a finding links to a source quote and a recommended next step.
+2. Submit one request with a public company website and a business question. Keep the status page in the same browser. The hosted pilot makes the report available on that page, where you can open the PDF and ask a question in chat. The report worker must be running for new requests to complete.
+3. Sign in as staff. Open the report, qualify the lead using a saved source, then create a deal and record its next action. For the location-based workflow, start in **Lead Discovery → Open CSV catalogue**.
 
 ## How it works
 
 1. **Capture the request.** The form saves the lead and report together in PostgreSQL. A submission ID lets the browser retry without creating a duplicate report for the same request.
 2. **Collect evidence.** A BullMQ worker reads up to four relevant pages from the company site and records their URLs, excerpts, and retrieval dates.
-3. **Generate and check the report.** Gemini researches the company from several angles, writes recommendations for the prospect's challenge, and checks the draft against the original excerpts. If the evidence is insufficient, the pipeline records that outcome.
+3. **Generate and check the report.** The configured model writes recommendations for the prospect's challenge, and a review pass checks the draft against the original excerpts. If the evidence is insufficient, the pipeline records that outcome.
 4. **Deliver it privately.** Puppeteer renders a PDF, and Resend can deliver it with a report-scoped access link. The report also supports follow-up questions in chat.
 5. **Follow up in the CRM.** Staff track report and email status, qualify leads against report evidence, and record lead-level sales outcomes. Automated follow-up requires opt-in. Optional Slack alerts use experimental prospect-intent scoring.
 
@@ -63,7 +69,7 @@ You'll need Node.js **22.12 or later**, PostgreSQL with **pgvector**, and Redis 
 | `ml/` | Optional experimental intent scoring and offline evaluation |
 | `tests/` | Pipeline, access, delivery, and browser regression checks |
 
-The report pipeline uses Gemini through the AI SDK. Report chat can fall back between Gemini and Groq when configured. Hosted PDFs can use a private Supabase Storage bucket, and legacy Google Drive artifacts remain readable with the corresponding credentials. The landing page uses Framer Motion and supports reduced motion.
+The report pipeline supports Gemini and Groq through the AI SDK. Report chat can fall back between them when configured. Hosted PDFs can use a private Supabase Storage bucket, and legacy Google Drive artifacts remain readable with the corresponding credentials. The landing page uses Framer Motion and supports reduced motion.
 
 ## Testing and report quality
 

@@ -35,7 +35,6 @@ function SuccessContent() {
     { label: "Read public sources", key: "enrich"    },
     { label: "Draft and verify findings", key: "ai_report" },
     { label: "Prepare the private PDF", key: "pdf"       },
-    { label: "Send the report email", key: "email"     },
   ];
 
   // Elapsed timer
@@ -76,10 +75,9 @@ function SuccessContent() {
         setDescription(lead.description); setIndustry(lead.industry);
         setCompanySize(lead.companySize); setAiSummary(lead.aiSummary);
         const stages = lead.stages as { stage: string; status: string }[];
-        const completed = new Set(stages.filter(stage => stage.status === 'done' && (stage.stage !== 'email' || ['accepted', 'delivered'].includes(lead.deliveryStatus))).map(stage => stage.stage));
+        const completed = new Set(stages.filter(stage => stage.status === 'done').map(stage => stage.stage));
         if (lead.verificationStatus === 'reviewed') { completed.add('enrich'); completed.add('ai_report'); }
         if (lead.artifactStatus === 'ready') completed.add('pdf');
-        if (['accepted', 'delivered'].includes(lead.deliveryStatus)) completed.add('email');
         setCompletedStages([...completed]);
         setActiveStage(stages.filter(stage => stage.status === 'running').at(-1)?.stage || null);
         setPdfReady(lead.artifactStatus === 'ready');
@@ -139,8 +137,8 @@ function SuccessContent() {
             : loading ? "Checking the latest status of your request."
             : queued ? elapsed >= 240
               ? "Your request is still queued and is taking longer than expected. Keep this link and check again later."
-              : "Your request is waiting for a research worker."
-            : "Your report is being prepared. You can follow its progress here."}</p>
+              : "Your request is queued. Keep this page to follow progress and open your report."
+            : "Your report is being prepared. You can follow progress and open it here when it’s ready."}</p>
           {statusDelayed && !unavailable && <p>Live status is temporarily unavailable. This page will retry automatically.</p>}
         </header>
         {(queued || leadStatus === "processing") && (
