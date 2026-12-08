@@ -5,7 +5,7 @@ import { PublicHeader } from "@/components/ResearchShell";
 import { EvidenceRule, ReadingTrace } from "@/components/EvidenceRule";
 import { reportSchema } from "@/shared/report.js";
 import { SOURCE_BRIEF_STATUS, SOURCE_BRIEF_NOTE } from "@/shared/status.js";
-import { readReportWithRetry, recordReportAccess } from "@/lib/report-read";
+import { isReportConnectionError, readReportWithRetry, recordReportAccess } from "@/lib/report-read";
 import LeadChatUI from "./LeadChatUI";
 
 export default async function PublicReportPage({ params }: { params: Promise<{ id: string }> }) {
@@ -13,10 +13,29 @@ export default async function PublicReportPage({ params }: { params: Promise<{ i
   const access = await accessFor(id);
   if (!access) return notFound();
 
-  const report = await readReportWithRetry(() => prisma.report.findUnique({
-    where: { id },
-    include: { company: true, sources: { orderBy: { id: "asc" }, select: { id: true, title: true, url: true, excerpt: true, retrievedAt: true } } },
-  }));
+  let report;
+  try {
+    report = await readReportWithRetry(() => prisma.report.findUnique({
+      where: { id },
+      select: {
+        leadId: true, status: true, artifactStatus: true, verificationStatus: true, pdfUrl: true,
+        insights: true, aiSummary: true, company: { select: { name: true } },
+        sources: { orderBy: { id: "asc" }, select: { id: true, title: true, url: true, excerpt: true, retrievedAt: true } },
+      },
+    }));
+  } catch (error) {
+    if (!isReportConnectionError(error)) throw error;
+    return <>
+      <PublicHeader />
+      <main className="ui-document">
+        <header className="ui-document-cover">
+          <h1 className="ui-display">Report temporarily unavailable</h1>
+          <p>The report service is taking longer than expected. Try opening your report again.</p>
+          <a className="ui-button" href={`/report/${id}`}>Try again</a>
+        </header>
+      </main>
+    </>;
+  }
   if (!report || (!access.staff && access.leadId !== report.leadId)) notFound();
 
   recordReportAccess(id, access.staff ? "staff" : access.leadId, "view");

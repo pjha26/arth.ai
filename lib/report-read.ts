@@ -14,9 +14,12 @@ export async function readReportWithRetry<T>(read: () => Promise<T>): Promise<T>
 
 export function isReportConnectionError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
-  const { code, errorCode, message } = error as { code?: string; errorCode?: string; message?: string };
-  return ['P1001', 'P1002', 'P1017', 'P2024'].includes(code ?? errorCode ?? '') ||
-    (typeof message === 'string' && message.includes("Can't reach database server"));
+  const { code, errorCode, message, meta } = error as {
+    code?: string; errorCode?: string; message?: string; meta?: { code?: string };
+  };
+  return ['P1001', 'P1002', 'P1017', 'P2024', 'P2037'].includes(code ?? errorCode ?? '') ||
+    ['26000', '42P05', '53300'].includes(meta?.code ?? '') ||
+    (typeof message === 'string' && /can't reach database server|server has closed the connection|prepared statement .* (already exists|does not exist)/i.test(message));
 }
 
 export function recordReportAccess(reportId: string, actor: string, type: 'view' | 'download') {
