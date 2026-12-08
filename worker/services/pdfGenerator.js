@@ -64,7 +64,10 @@ function injectData(template, lead, enriched, report) {
     day: "numeric",
   });
 
-  const scores = report.auditScores;
+  const scores = report.auditScores ?? {};
+  if (!report.auditScores) {
+    template = template.replace(/<!-- READINESS_START -->[\s\S]*?<!-- READINESS_END -->/, '<p>Readiness scores were not assessed.</p>');
+  }
   const companyName = toTitleCase(lead.companyName);
 
   function cleanDisplayUrl(urlString) {

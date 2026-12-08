@@ -8,7 +8,12 @@ import { Redis } from '@upstash/redis';
 import { limitRequest } from '../shared/rate-limit.js';
 import { readBoundedJson } from '../shared/request-json.js';
 import { budgetedModelFetch } from '../shared/model-budget.js';
-import { reportCitationOptions, validateEvidence } from '../shared/report.js';
+import { reportCitationOptions, validateEvidence, readinessScore } from '../shared/report.js';
+
+test('unassessed readiness stays unknown and existing report scores keep their scale', () => {
+  assert.equal(readinessScore({ auditScores: null }), null);
+  assert.equal(readinessScore({ auditScores: { digitalReadiness: 6, automationPotential: 7, growthIndex: 8 } }), 70);
+});
 
 test('writer schema binds citation quotes to their source and rejects invented evidence IDs', () => {
   const sources = [

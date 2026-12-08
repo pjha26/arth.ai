@@ -42,7 +42,7 @@ test('real PDF and private storage survive worker retry before captured delivery
     painPoints: [{ text: 'The prospect reports manual invoice review.' }],
     aiOpportunities: [{ title: 'Invoice-review pilot', description: 'Test a small sample before rollout; savings are not established.', impact: 'Medium' }],
     recommendedNextSteps: [{ content: 'Record a baseline and measure the pilot.' }],
-    auditScores: { digitalReadiness: 5, automationPotential: 6, growthIndex: 5 }, sources: [source],
+    auditScores: null, sources: [source],
     verificationNote: 'Synthetic test evidence. Scores and recommendations are assessments.',
   };
   const row = { id, leadId, companyId, generationAttempt: 1, status: 'pending', verificationStatus: 'unverified', artifactStatus: 'pending', deliveryStatus: 'pending', lead, company: { name: lead.companyName } };

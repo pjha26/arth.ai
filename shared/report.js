@@ -17,7 +17,7 @@ export const reportSchema = z.object({
     digitalReadiness: z.number().int().min(1).max(10), digitalReadinessReason: z.string(),
     automationPotential: z.number().int().min(1).max(10), automationPotentialReason: z.string(),
     growthIndex: z.number().int().min(1).max(10), growthIndexReason: z.string(),
-  }),
+  }).nullable(),
   claims: z.array(z.object({ text: z.string(), sourceId: z.string(), quote: z.string().min(10) })).min(1).max(20),
   signals: z.array(z.object({ type: z.string(), data: z.string(), severity: z.enum(['high','medium','low']) })).max(10),
 });
@@ -63,5 +63,6 @@ export function validateEvidence(report, sources) {
 
 export function readinessScore(report) {
   const s = report.auditScores;
+  if (!s) return null;
   return Math.round((s.digitalReadiness + s.automationPotential + s.growthIndex) / 3 * 10);
 }
