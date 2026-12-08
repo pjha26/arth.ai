@@ -24,5 +24,5 @@ export async function storeReportIntelligence(lead, report, companyId, reportId,
     for (const [index, chunk] of chunks.entries()) {
       await tx.$executeRaw`INSERT INTO "Embedding" (id, "companyId", "reportId", chunk, embedding, metadata, "createdAt") VALUES (gen_random_uuid(), ${companyId}, ${reportId}, ${chunk}, ${JSON.stringify(embeddings[index])}::extensions.vector, ${metadata}::jsonb, NOW())`;
     }
-  });
+  }, { timeout: 20000 });
 }

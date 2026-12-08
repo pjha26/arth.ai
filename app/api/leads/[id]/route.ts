@@ -1,6 +1,7 @@
 import { guard, accessFor } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isReportConnectionError, readReportWithRetry } from "@/lib/report-read";
 import { z } from 'zod';
 
 export async function GET(
@@ -10,7 +11,7 @@ export async function GET(
   try {
     const { id } = await params;
     const denied = await guard(request, id); if (denied) return denied;
-    const report = await prisma.report.findUnique({
+    const report = await readReportWithRetry(() => prisma.report.findUnique({
       where: { id },
       select: {
         id: true, leadId: true, status: true, errorMessage: true, verificationStatus: true, artifactStatus: true, deliveryStatus: true,
@@ -20,7 +21,7 @@ export async function GET(
           orderBy: { createdAt: "desc" }, take: 100,
         },
       },
-    });
+    }));
 
     const access = await accessFor(id);
     if (!report || !access?.staff && report.leadId !== access?.leadId) {
@@ -42,6 +43,11 @@ export async function GET(
 
     return NextResponse.json({ success: true, lead: mappedLead }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
+    if (isReportConnectionError(error)) {
+      return NextResponse.json({ success: false, message: "Report status is temporarily unavailable." }, {
+        status: 503, headers: { "Retry-After": "3", "Cache-Control": "no-store" },
+      });
+    }
     console.error("[arth.ai] Error fetching report:", error);
     return NextResponse.json(
       { success: false, message: "Internal server error" },
