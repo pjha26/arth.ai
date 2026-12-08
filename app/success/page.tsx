@@ -172,7 +172,7 @@ function SuccessContent() {
             <h2 className="ui-step-title">{sourceOnly ? "Your source brief" : "Your research dossier"}</h2>
             {aiSummary && !sourceOnly && <p>{aiSummary}</p>}
             <div className="ui-actions ui-document-actions">
-              {ready && <Link className="ui-button" href={`/report/${jobId}`}>{sourceOnly ? "Open source brief →" : "Open report and chat →"}</Link>}
+              {ready && <Link className="ui-button" href={`/report/${jobId}`}>{sourceOnly ? "Open source brief →" : "Open report →"}</Link>}
               {pdfReady && <a className="ui-button ui-button-secondary" href={`/api/leads/${jobId}/download`} download>Download PDF</a>}
             </div>
           </section>
