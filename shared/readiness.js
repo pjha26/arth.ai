@@ -6,6 +6,11 @@ export function supabaseStorageConfigured(env) {
   } catch { return false; }
 }
 
+export const reportProvider = env => env.REPORT_PROVIDER === 'groq' ? 'groq' : 'google';
+export const configuredReportModel = env => env.REPORT_MODEL || (reportProvider(env) === 'groq' ? 'openai/gpt-oss-20b' : 'gemini-2.5-flash');
+const researchKeysConfigured = env => !!(env.GEMINI_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY)
+  && (reportProvider(env) !== 'groq' || !!env.GROQ_API_KEY);
+
 export function configurationChecks(env) {
   const checks = [];
   const check = (name, valid) => checks.push({ name, status: valid ? 'pass' : 'fail' });
@@ -21,7 +26,7 @@ export function configurationChecks(env) {
   catch { check('worker-redis-tls', false); }
   try { check('limiter-redis-https', new URL(env.UPSTASH_REDIS_REST_URL).protocol === 'https:' && !!env.UPSTASH_REDIS_REST_TOKEN); }
   catch { check('limiter-redis-https', false); }
-  check('research-provider-key', !!(env.GEMINI_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY));
+  check('research-provider-key', researchKeysConfigured(env));
   check('private-storage-config', env.REPORT_STORAGE === 'supabase' ? supabaseStorageConfigured(env)
     : env.REPORT_STORAGE === 'drive' && !!env.GOOGLE_SERVICE_ACCOUNT_EMAIL && !!env.GOOGLE_PRIVATE_KEY && !!env.GOOGLE_DRIVE_FOLDER_ID);
   check('email-and-signed-webhook', env.EMAIL_DELIVERY === 'disabled' || !!env.RESEND_API_KEY && !!env.RESEND_WEBHOOK_SECRET && !!env.EMAIL_FROM);
@@ -81,7 +86,7 @@ export function assertWorkerConfiguration(env) {
   const required = ['DATABASE_URL', 'DIRECT_URL', 'UPSTASH_REDIS_URL'];
   const errors = required.filter(name => !env[name]);
   if (!env.AUTH_SECRET || env.AUTH_SECRET.length < 32) errors.push('AUTH_SECRET');
-  if (!env.GEMINI_API_KEY && !env.GOOGLE_GENERATIVE_AI_API_KEY) errors.push('research-provider-key');
+  if (!researchKeysConfigured(env)) errors.push('research-provider-key');
   if (env.NODE_ENV === 'production') {
     const names = ['canonical-https-origin', 'worker-redis-tls', 'private-storage-config'];
     errors.push(...configurationChecks(env).filter(check => names.includes(check.name) && check.status !== 'pass').map(check => check.name));

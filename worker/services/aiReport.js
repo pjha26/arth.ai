@@ -5,13 +5,14 @@ import { z } from 'zod';
 import { setTimeout } from 'node:timers/promises';
 import { measureModelCall } from '../../shared/usage.js';
 import { budgetedModelFetch } from '../../shared/model-budget.js';
+import { configuredReportModel, reportProvider as configuredReportProvider } from '../../shared/readiness.js';
 import { reportCitationOptions, hasEvidenceQuote, validateEvidence, ReportReviewError } from '../../shared/report.js';
 import { captureWebsiteScreenshot } from './visualAnalysis.js';
 
 const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY, fetch: budgetedModelFetch('google') });
 const groq = createGroq({ apiKey: process.env.GROQ_API_KEY, fetch: budgetedModelFetch('groq') });
-const reportProvider = () => process.env.REPORT_PROVIDER === 'groq' ? 'groq' : 'google';
-export const reportModelName = () => process.env.REPORT_MODEL || (reportProvider() === 'groq' ? 'openai/gpt-oss-20b' : 'gemini-2.5-flash');
+const reportProvider = () => configuredReportProvider(process.env);
+export const reportModelName = () => configuredReportModel(process.env);
 const options = () => {
   const name = reportModelName();
   const useGroq = reportProvider() === 'groq';

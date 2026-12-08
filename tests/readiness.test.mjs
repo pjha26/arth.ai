@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { configurationChecks, assertWorkerConfiguration, hotLeadConfigurationChecks, intentScorerHealthy, migrationHistoryCheck, redisProbeNote } from '../shared/readiness.js';
+import { configurationChecks, configuredReportModel, assertWorkerConfiguration, hotLeadConfigurationChecks, intentScorerHealthy, migrationHistoryCheck, redisProbeNote } from '../shared/readiness.js';
 import { databaseUrlForRuntime } from '../shared/db.js';
 
 test('serverless Supabase pool defaults preserve an explicit limit and the worker connection', () => {
@@ -29,6 +29,17 @@ test('workers reject missing services before paid processing and enforce product
   assert.throws(() => assertWorkerConfiguration({}), /Worker configuration incomplete/);
   assert.throws(() => assertWorkerConfiguration({ ...configured, NODE_ENV: 'production', REPORT_STORAGE: 'local' }), /private-storage-config/);
   assert.doesNotThrow(() => assertWorkerConfiguration({ ...configured, NODE_ENV: 'development', REPORT_STORAGE: 'local', UPSTASH_REDIS_URL: 'redis://127.0.0.1:56379' }));
+});
+
+test('Groq report generation requires both its key and the Gemini embeddings key', () => {
+  const groq = { ...configured, REPORT_PROVIDER: 'groq' };
+  assert.equal(configuredReportModel(groq), 'openai/gpt-oss-20b');
+  assert.equal(configuredReportModel({ ...groq, REPORT_MODEL: 'openai/gpt-oss-120b' }), 'openai/gpt-oss-120b');
+  assert.equal(configuredReportModel(configured), 'gemini-2.5-flash');
+  assert.throws(() => assertWorkerConfiguration(groq), /research-provider-key/);
+  const complete = { ...groq, GROQ_API_KEY: 'test' };
+  assert.ok(configurationChecks(complete).every(check => check.status === 'pass'));
+  assert.throws(() => assertWorkerConfiguration({ ...complete, GEMINI_API_KEY: '' }), /research-provider-key/);
 });
 
 test('release checks identify pending and unfinished migrations using only repository names', () => {

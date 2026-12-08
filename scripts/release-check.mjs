@@ -2,7 +2,7 @@ import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { parseEnv } from 'node:util';
 import { PrismaClient } from '@prisma/client';
 import Redis from 'ioredis';
-import { configurationChecks, hotLeadConfigurationChecks, intentScorerHealthy, migrationHistoryCheck, redisProbeNote } from '../shared/readiness.js';
+import { configurationChecks, configuredReportModel, hotLeadConfigurationChecks, intentScorerHealthy, migrationHistoryCheck, redisProbeNote, reportProvider } from '../shared/readiness.js';
 import { reportDrive, checkSupabaseBucket } from '../shared/storage.js';
 
 let files = {};
@@ -20,6 +20,7 @@ const configurationReady = checks.every(check => check.status === 'pass');
 const note = (name, status, message) => checks.push({ name, status, note: message });
 const remediation = {
   'staff-password': 'Set STAFF_PASSWORD to at least 16 characters in the web environment.',
+  'research-provider-key': 'Set a Gemini key for embeddings and a Groq key if using Groq for reports.',
   'private-storage-config': 'For a hosted pilot, configure REPORT_STORAGE=supabase and the private bucket settings on web and worker.',
   'email-and-signed-webhook': 'Set EMAIL_DELIVERY=disabled for dashboard-only delivery, or configure the sender and signed webhook.',
 };
@@ -73,9 +74,13 @@ if (live) {
     note('private-shared-drive', safe ? 'pass' : 'fail', 'Folder metadata/permissions only. Upload and cross-process download still require a designated live test.');
   } catch { note('private-shared-drive', 'unverified', 'Folder metadata or service-account access could not be verified.'); }
   try {
-    const model = env.REPORT_MODEL || 'gemini-2.5-flash';
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}`, { redirect: 'error', signal: AbortSignal.timeout(10000), headers: { 'x-goog-api-key': env.GEMINI_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY || '' } });
-    note('research-model-metadata', response.ok ? 'pass' : 'unverified', 'Model metadata only; no generation or recommendation-quality test performed.');
+    const model = configuredReportModel(env);
+    const groq = reportProvider(env) === 'groq';
+    const url = groq ? 'https://api.groq.com/openai/v1/models' : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}`;
+    const headers = groq ? { Authorization: `Bearer ${env.GROQ_API_KEY || ''}` } : { 'x-goog-api-key': env.GEMINI_API_KEY || env.GOOGLE_GENERATIVE_AI_API_KEY || '' };
+    const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(10000), headers });
+    const available = response.ok && (!groq || (await response.json()).data?.some(entry => entry.id === model && entry.active !== false));
+    note('research-model-metadata', available ? 'pass' : 'unverified', 'Model metadata only; no generation or recommendation-quality test performed.');
   } catch { note('research-model-metadata', 'unverified', 'Configured model metadata could not be verified.'); }
   if (env.EMAIL_DELIVERY !== 'disabled') try {
     const response = await fetch('https://api.resend.com/domains', { redirect: 'error', signal: AbortSignal.timeout(10000), headers: { Authorization: `Bearer ${env.RESEND_API_KEY || ''}` } });
