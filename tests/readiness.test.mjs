@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { configurationChecks, assertWorkerConfiguration, hotLeadConfigurationChecks, intentScorerHealthy, migrationHistoryCheck, redisProbeNote } from '../shared/readiness.js';
+import { databaseUrlForRuntime } from '../shared/db.js';
+
+test('serverless Supabase pool defaults preserve an explicit limit and the worker connection', () => {
+  const pool = 'postgresql://test:placeholder@aws-0-example.pooler.supabase.com:6543/postgres?sslmode=require';
+  const url = new URL(databaseUrlForRuntime({ VERCEL: '1', DATABASE_URL: pool }));
+  assert.equal(url.searchParams.get('connection_limit'), '1');
+  assert.equal(url.searchParams.get('pgbouncer'), 'true');
+  assert.equal(url.searchParams.get('sslmode'), 'require');
+  assert.equal(new URL(databaseUrlForRuntime({ VERCEL: '1', DATABASE_URL: pool + '&connection_limit=2' })).searchParams.get('connection_limit'), '2');
+  assert.equal(databaseUrlForRuntime({ DATABASE_URL: pool }), pool);
+  const direct = pool.replace(':6543', ':5432');
+  assert.equal(databaseUrlForRuntime({ VERCEL: '1', DATABASE_URL: direct }), direct);
+});
 
 const configured = { AUTH_SECRET: 'a'.repeat(32), STAFF_PASSWORD: 'p'.repeat(16), NEXT_PUBLIC_APP_URL: 'https://example.com', DATABASE_URL: 'postgresql://user:pass@db.example.com/app', DIRECT_URL: 'postgresql://user:pass@db.example.com/app', UPSTASH_REDIS_URL: 'rediss://redis.example.com', UPSTASH_REDIS_REST_URL: 'https://redis.example.com', UPSTASH_REDIS_REST_TOKEN: 'test', GEMINI_API_KEY: 'test', REPORT_STORAGE: 'drive', GOOGLE_SERVICE_ACCOUNT_EMAIL: 'test@example.invalid', GOOGLE_PRIVATE_KEY: 'test', GOOGLE_DRIVE_FOLDER_ID: 'test', RESEND_API_KEY: 'test', RESEND_WEBHOOK_SECRET: 'test', EMAIL_FROM: 'test@example.invalid' };
 test('release config checks distinguish missing configuration without exposing values', () => {
