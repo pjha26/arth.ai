@@ -40,7 +40,7 @@ test('real PDF and private storage survive worker retry before captured delivery
     executiveSummary: 'Controlled fixture: invoice tracking software [s1]. Benefits remain hypotheses.',
     marketPosition: { content: 'Competitive position is not established.' }, digitalPresence: 'Not independently measured.',
     painPoints: [{ text: 'The prospect reports manual invoice review.' }],
-    aiOpportunities: [{ title: 'Invoice-review pilot', description: 'Test a small sample before rollout; savings are not established.', impact: 'Medium' }],
+    aiOpportunities: [{ title: 'Invoice-review pilot', description: 'Test a small sample before rollout; savings are not established.', impact: null, confidence: null }],
     recommendedNextSteps: [{ content: 'Record a baseline and measure the pilot.' }],
     auditScores: null, sources: [source],
     verificationNote: 'Synthetic test evidence. Scores and recommendations are assessments.',

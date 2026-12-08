@@ -5,13 +5,13 @@ export const INSUFFICIENT_RESEARCH_EVIDENCE = 'Insufficient public website evide
 export class ReportReviewError extends Error {}
 
 export const sourceSchema = z.object({ id: z.string(), url: z.string().url(), title: z.string(), excerpt: z.string().min(1), retrievedAt: z.string().datetime(), publishedAt: z.string().datetime().nullable() });
-const insight = { confidence: z.number().min(0).max(1), evidence: z.array(z.string()), category: z.enum(['verified', 'inferred', 'speculative']) };
+const insight = { confidence: z.number().min(0).max(1).nullable(), evidence: z.array(z.string()), category: z.enum(['verified', 'inferred', 'speculative']) };
 export const reportSchema = z.object({
   executiveSummary: z.string(),
   marketPosition: z.object({ reasoning: z.string(), content: z.string() }),
   techStack: z.array(z.string()), fundingStage: z.string(), digitalPresence: z.string(),
   painPoints: z.array(z.object({ text: z.string(), ...insight })).min(1).max(5),
-  aiOpportunities: z.array(z.object({ title: z.string(), description: z.string(), impact: z.enum(['High','Medium','Low']), ...insight })).min(1).max(5),
+  aiOpportunities: z.array(z.object({ title: z.string(), description: z.string(), impact: z.enum(['High','Medium','Low']).nullable(), ...insight })).min(1).max(5),
   recommendedNextSteps: z.array(z.object({ reasoning: z.string(), content: z.string() })).min(1).max(5),
   auditScores: z.object({
     digitalReadiness: z.number().int().min(1).max(10), digitalReadinessReason: z.string(),

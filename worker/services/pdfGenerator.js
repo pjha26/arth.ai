@@ -97,12 +97,12 @@ function injectData(template, lead, enriched, report) {
     .map(
       (opp, i) => {
         // Enforce medium impact for low confidence items
-        let impact = (opp.impact || 'MEDIUM').toUpperCase();
-        if (opp.confidence != null && opp.confidence < 0.5) {
+        let impact = opp.impact?.toUpperCase();
+        if (impact && opp.confidence != null && opp.confidence < 0.5) {
           impact = 'MEDIUM';
         }
 
-        const borderClass = impact.toLowerCase() === 'high' ? 'high' : 'medium';
+        const borderClass = impact === 'HIGH' ? 'high' : 'medium';
         return `
     <div class="card opp-card ${borderClass}">
       <div class="opp-num">${String(i + 1).padStart(2, "0")}</div>
@@ -110,7 +110,7 @@ function injectData(template, lead, enriched, report) {
         <div class="opp-title">${escapeHtml(sanitizeVerificationText(opp.title))}</div>
         <div class="opp-desc">${escapeHtml(sanitizeVerificationText(opp.description))}</div>
       </div>
-      <div class="impact-badge ${borderClass}">${impact} IMPACT</div>
+      ${impact ? `<div class="impact-badge ${borderClass}">${escapeHtml(impact)} IMPACT</div>` : ''}
     </div>`;
       }
     )
