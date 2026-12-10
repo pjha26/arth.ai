@@ -24,6 +24,16 @@ test('scraper extracts readable main content and excludes script instructions', 
   assert.equal(page.links[0], 'https://example.com/about');
 });
 
+test('body fallback omits a header mega menu and keeps product paragraphs intact', () => {
+  const page = extractPage(`<header><div>Close Close</div><a href="/products/pam.html">PAM DSPs</a></header>
+    <div role="navigation">PRODUCTS COMPANY SUPPORT Login</div><div hidden>Hidden store notice</div>
+    <article><header><h1>Optical processors</h1></header><p>The optical processors are designed for high-bandwidth
+    links in cloud data centers.</p><p>Each product brief lists compatible form factors and network architectures.</p></article>`, 'https://example.com');
+  assert.equal(page.headline, 'Optical processors');
+  assert.equal(page.markdown, 'Optical processors\nThe optical processors are designed for high-bandwidth links in cloud data centers.\nEach product brief lists compatible form factors and network architectures.');
+  assert.ok(page.links.includes('https://example.com/products/pam.html'));
+});
+
 function deliveryFixture() {
   const row = { id: 'report-id', status: 'done', deliveryStatus: 'pending', pdfUrl: 'local:test', insights: {}, company: { name: 'Example' }, lead: { id: 'lead-id', email: 'test@example.invalid', outreachConsent: false } };
   const calls = { emails: 0, stages: [], followUps: [] };

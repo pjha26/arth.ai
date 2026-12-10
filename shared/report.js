@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const INSUFFICIENT_RESEARCH_EVIDENCE = 'Insufficient public website evidence to produce a report';
+export const EVIDENCE_EXTRACTION_VERSION = 2;
 
 export class ReportReviewError extends Error {}
 
@@ -30,19 +31,26 @@ export function hasEvidenceQuote(sources, { sourceId, quote }) {
 }
 
 export function reportCitationOptions(sources, findings) {
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'sentence' });
   const references = Object.fromEntries(sources.flatMap(source => {
     const quotes = findings.filter(fact => fact.sourceId === source.id && hasEvidenceQuote(sources, fact))
       .map(fact => fact.quote);
-    for (let offset = 0; offset < Math.min(source.excerpt.length, 1600); offset += 400) {
-      const excerpt = source.excerpt.slice(offset, offset + 400).trim();
-      if (excerpt.length >= 10) quotes.push(excerpt);
+    const passages = [];
+    for (const line of source.excerpt.split('\n')) {
+      const paragraph = line.trim();
+      const candidates = paragraph.length <= 400 ? [paragraph] : Array.from(segmenter.segment(paragraph), part => part.segment.trim());
+      for (const quote of candidates) {
+        if (quote.length >= 45 && quote.length <= 400 && quote.split(/\s+/).length >= 8) passages.push(quote);
+      }
+      if (passages.length >= 4) break;
     }
-    return [...new Set(quotes)].map(quote => ({ sourceId: source.id, quote }));
+    return [...new Set([...quotes.slice(0, 4), ...passages.slice(0, 4)])].map(quote => ({ sourceId: source.id, quote }));
   }).map((reference, index) => [`E${index + 1}`, reference]));
   const ids = Object.keys(references);
   if (!ids.length) throw new Error(INSUFFICIENT_RESEARCH_EVIDENCE);
   const evidenceId = z.enum(ids);
   const schema = reportSchema.extend({
+    recommendedNextSteps: reportSchema.shape.recommendedNextSteps.max(3),
     claims: z.array(z.object({ text: z.string(), evidenceId })).min(1).max(20),
     painPoints: reportSchema.shape.painPoints.element.extend({ evidence: z.array(evidenceId) }).array().min(1).max(5),
     aiOpportunities: reportSchema.shape.aiOpportunities.element.extend({ evidence: z.array(evidenceId) }).array().min(1).max(5),

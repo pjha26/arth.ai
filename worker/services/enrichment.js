@@ -8,12 +8,18 @@ export function extractPage(html, url) {
   const $ = cheerio.load(html);
   const title = $('title').first().text().trim().slice(0, 200);
   const description = $('meta[name="description"]').attr('content')?.slice(0, 500) || '';
-  const headline = $('h1').first().text().trim().slice(0, 300);
   const scripts = $('script[src]').map((_, el) => $(el).attr('src')).get().join(' ').toLowerCase();
   const techStack = [['_next/', 'Next.js'], ['wp-content','WordPress'], ['shopify','Shopify']].filter(([hint]) => scripts.includes(hint)).map(([, name]) => name);
   const links = $('a[href]').map((_, el) => { try { return new URL($(el).attr('href'), url).href; } catch { return ''; } }).get();
-  $('script,style,noscript,iframe,nav,footer,svg,form').remove();
-  const text = ($('main').text() || $('body').text()).replace(/\s+/g, ' ').trim().slice(0, 12000);
+  $('script,style,noscript,iframe,nav,footer,svg,form,button,dialog,[hidden],[aria-hidden="true"],[role="navigation"],[role="banner"],[role="menu"],[role="dialog"]').remove();
+  $('header').filter((_, el) => !$(el).parents('main,article,[role="main"]').length).remove();
+  const main = $('main,[role="main"]').first();
+  const content = main.length ? main : $('body');
+  const headline = content.find('h1').first().text().trim().slice(0, 300);
+  const paragraphBreak = '\u2029';
+  content.find('p,li,h1,h2,h3,h4,h5,h6,section,article,div,blockquote,br').before(paragraphBreak).after(paragraphBreak);
+  const lines = content.text().split(paragraphBreak).map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const text = [...new Set(lines)].join('\n').slice(0, 12000);
   return { title, description, headline, markdown: text, techStack, links, url };
 }
 
@@ -35,7 +41,9 @@ export async function enrich(lead) {
     try { const url = new URL(link); return url.origin === new URL(first.url).origin && /^\/(about|products?|pricing|solutions?)(\/|$)/i.test(url.pathname); } catch { return false; }
   }).slice(0, 3);
   const extra = await Promise.allSettled(urls.map(scrapeWebsite));
-  const pages = [first, ...extra.filter(r => r.status === 'fulfilled').map(r => r.value)].filter(p => p.markdown.length >= 80);
+  const pages = [...new Map([first, ...extra.filter(r => r.status === 'fulfilled').map(r => r.value)]
+    .filter(p => p.markdown.length >= 80 && new URL(p.url).hostname.replace(/^www\./, '') === rootHost)
+    .map(p => [p.url, p])).values()];
   if (!pages.length || pages.reduce((n, p) => n + p.markdown.length, 0) < 250) throw new Error(INSUFFICIENT_RESEARCH_EVIDENCE);
   const sources = pages.map(p => ({ id: createHash('sha256').update(p.url).digest('hex').slice(0, 12), url: p.url,
     title: p.title || lead.companyName, excerpt: p.markdown.slice(0, 8000), retrievedAt: new Date().toISOString(), publishedAt: null }));

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { publicUrl } from '../../shared/network.js';
+import { EVIDENCE_EXTRACTION_VERSION } from '../../shared/report.js';
 
 const ttl = 6 * 3600000;
 const host = url => publicUrl(url).hostname.replace(/^www\./, '').toLowerCase();
@@ -8,7 +9,8 @@ export async function enrichCompany(lead, companyId, freshResearch, { prisma, en
   if (!freshResearch) {
     const now = new Date();
     const previous = await prisma.report.findFirst({
-      where: { companyId, status: 'done', verificationStatus: 'reviewed', sources: { some: {}, every: { retrievedAt: { gte: new Date(now.getTime() - ttl), lte: now } } } },
+      where: { companyId, status: 'done', verificationStatus: 'reviewed', insights: { path: ['evidenceExtractionVersion'], equals: EVIDENCE_EXTRACTION_VERSION },
+        sources: { some: {}, every: { retrievedAt: { gte: new Date(now.getTime() - ttl), lte: now } } } },
       orderBy: { generatedAt: 'desc' }, select: { sources: { take: 5 } },
     });
     if (previous?.sources.length && previous.sources.length <= 4) {

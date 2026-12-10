@@ -32,6 +32,10 @@ test('writer schema binds citation quotes to their source and rejects invented e
   validateEvidence({ claims: [{ text: claim.text, ...references.E1 }], painPoints: [], aiOpportunities: [] }, sources);
   assert.equal(reportCitationOptions([sources[0]], []).references.E1.quote, sources[0].excerpt);
   assert.throws(() => reportCitationOptions([{ id: 'tiny', excerpt: 'Short' }], []), /Insufficient/);
+  const body = 'Optical processors support Ethernet and InfiniBand in compatible cloud data centers.';
+  const { references: pageQuotes } = reportCitationOptions([{ id: 'product', excerpt: `Products\nLogin\nOptical processors\n${body}` }], []);
+  assert.deepEqual(Object.values(pageQuotes), [{ sourceId: 'product', quote: body }]);
+  assert.equal(schema.shape.recommendedNextSteps.safeParse(Array(4).fill({ content: 'Check requirements', reasoning: 'They are not established.' })).success, false);
 });
 
 test('model requests fail closed on a shared pilot budget, with separate provider counters', async t => {

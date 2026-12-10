@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enrichCompany } from '../worker/services/researchCache.js';
+import { EVIDENCE_EXTRACTION_VERSION } from '../shared/report.js';
 
 function fixture() {
   const source = { id: 'previous-report-source', url: 'https://example.com/products', title: 'Public product', excerpt: 'Public website evidence. '.repeat(20), retrievedAt: new Date(), publishedAt: null };
   let crawls = 0, lookups = 0;
   const services = { prisma: { report: { findFirst: async ({ where, select }) => {
     lookups++; assert.equal(where.companyId, 'company-id'); assert.equal(where.status, 'done'); assert.equal(where.verificationStatus, 'reviewed');
+    assert.deepEqual(where.insights, { path: ['evidenceExtractionVersion'], equals: EVIDENCE_EXTRACTION_VERSION });
     assert.deepEqual(Object.keys(select), ['sources']); return { sources: [source], insights: { prospectSecret: 'Never reuse this' } };
   } } }, enrich: async lead => { crawls++; return { fresh: true, companyName: lead.companyName }; } };
   return { source, services, lead: { website: 'https://example.com', companyName: 'New requester', painPoints: 'Private challenge' }, crawls: () => crawls, lookups: () => lookups };
