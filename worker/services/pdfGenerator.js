@@ -13,7 +13,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export async function generatePDF(lead, enriched, report) {
   const template = report.verificationStatus === SOURCE_BRIEF_STATUS
     ? sourceBriefHtml(lead.companyName, report.sources)
-    : injectData(readFileSync(join(__dirname, "../templates/report.html"), "utf-8"), lead, enriched, report);
+    : report.analysisScope === 'focused_recovery' || report.claims?.length === 0
+      ? focusedBriefHtml(lead.companyName, report)
+      : injectData(readFileSync(join(__dirname, "../templates/report.html"), "utf-8"), lead, enriched, report);
 
   const browser = await puppeteer.launch({
     headless: true,
@@ -41,13 +43,37 @@ export async function generatePDF(lead, enriched, report) {
 }
 
 function sourceBriefHtml(company, sources) {
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Source brief</title>
+  return briefDocument(company, 'Source brief', SOURCE_BRIEF_NOTE, sources.map(source => `<section><h2>${escapeHtml(source.title || source.url)}</h2>
+      <p>${escapeHtml(source.url)}</p><p>Retrieved ${escapeHtml(source.retrievedAt)}</p>
+      <p><q>${escapeHtml(source.excerpt.slice(0,1600))}</q></p></section>`).join(''));
+}
+
+function briefDocument(company, title, summary, sections) {
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><title>${escapeHtml(title)}</title>
     <style>body{margin:40px;font:14px/1.5 Arial,sans-serif;color:#17253a}
     section{break-inside:avoid;border-top:1px solid #aaa;margin-top:20px}p{overflow-wrap:anywhere}</style>
-    <body><h1>${escapeHtml(company)} · Source brief</h1><p>${escapeHtml(SOURCE_BRIEF_NOTE)}</p>
-    ${sources.map(source => `<section><h2>${escapeHtml(source.title || source.url)}</h2>
-      <p>${escapeHtml(source.url)}</p><p>Retrieved ${escapeHtml(source.retrievedAt)}</p>
-      <p><q>${escapeHtml(source.excerpt.slice(0,1600))}</q></p></section>`).join('')}</body></html>`;
+    <body><h1>${escapeHtml(company)} · ${escapeHtml(title)}</h1><p>${escapeHtml(summary)}</p>${sections}</body></html>`;
+}
+
+function focusedEvidenceHtml(report) {
+  return (report.claims || []).map(claim => {
+    const source = report.sources?.find(item => item.id === claim.sourceId);
+    return `<section>${claim.focus ? `<p>${escapeHtml(claim.focus)}</p>` : ''}${claim.text !== claim.quote ? `<h3>${escapeHtml(claim.text)}</h3>` : ''}
+      <p><q>${escapeHtml(claim.quote)}</q></p>${source ? `<p>${escapeHtml(source.title || source.url)} · ${escapeHtml(source.url)}</p><p>Retrieved ${escapeHtml(source.retrievedAt)}</p>` : ''}</section>`;
+  }).join('');
+}
+
+function evidenceGapsHtml(report) {
+  if (!report.evidenceGaps?.length) return '';
+  return `<h2>What the evidence doesn’t answer</h2><ul>${report.evidenceGaps.map(gap => `<li><strong>${escapeHtml(gap.focus)}</strong> — ${escapeHtml(gap.question)}</li>`).join('')}</ul>`;
+}
+
+function focusedBriefHtml(company, report) {
+  const steps = report.recommendedNextSteps.map(step => `<li><strong>${escapeHtml(step.focus)} — ${escapeHtml(step.content)}</strong><p>${escapeHtml(step.reasoning)}</p></li>`).join('');
+  const evidence = report.claims.length ? `<h2>Findings and evidence</h2>${focusedEvidenceHtml(report)}`
+    : `<h2>Sources reviewed</h2><ul>${report.sources.map(item => `<li>${escapeHtml(item.title)} — ${escapeHtml(item.url)}</li>`).join('')}</ul>`;
+  return briefDocument(company, 'Focused research brief', report.executiveSummary,
+    `${evidenceGapsHtml(report)}${evidence}<h2>Recommended next steps</h2><ol>${steps}</ol><p>${escapeHtml(report.verificationNote)}</p>`);
 }
 
 function toTitleCase(str) {
@@ -121,7 +147,7 @@ function injectData(template, lead, enriched, report) {
       (step, i) => `
     <div class="card step-card">
       <div class="step-num">${i + 1}</div>
-      <div class="step-text">${escapeHtml(step.content || step)}</div>
+      <div class="step-text">${step.focus ? `${escapeHtml(step.focus)} — ` : ''}${escapeHtml(step.content || step)}${step.reasoning ? `<p>${escapeHtml(step.reasoning)}</p>` : ''}</div>
     </div>`
     )
     .join("");
@@ -170,7 +196,7 @@ function injectData(template, lead, enriched, report) {
     .replace(/\{\{REASON_DIGITAL\}\}/g, escapeHtml(scores.digitalReadinessReason || ""))
     .replace(/\{\{REASON_AUTOMATION\}\}/g, escapeHtml(scores.automationPotentialReason || ""))
     .replace(/\{\{REASON_GROWTH\}\}/g, escapeHtml(scores.growthIndexReason || ""))
-    .replace("</body>", `<section style="padding:32px;page-break-before:always;font-family:Arial;font-size:12px"><h2>Evidence and limits</h2><p>${escapeHtml(report.verificationNote || "AI assessments, not measured performance.")}</p>${(report.sources || []).map(s => `<h3>[${escapeHtml(s.id)}] ${escapeHtml(s.title)}</h3><p>${escapeHtml(s.url)}</p><p>Retrieved: ${escapeHtml(s.retrievedAt)}. Publication date: ${escapeHtml(s.publishedAt || "Not established")}</p><p>${escapeHtml(s.excerpt.slice(0,1600))}</p>`).join("")}</section></body>`);
+    .replace("</body>", `<section style="padding:32px;page-break-before:always;font-family:Arial;font-size:12px"><h2>Evidence and limits</h2><p>${escapeHtml(report.verificationNote || "AI assessments, not measured performance.")}</p>${focusedEvidenceHtml(report) || (report.sources || []).map(s => `<h3>[${escapeHtml(s.id)}] ${escapeHtml(s.title)}</h3><p>${escapeHtml(s.url)}</p><p>Retrieved: ${escapeHtml(s.retrievedAt)}. Publication date: ${escapeHtml(s.publishedAt || "Not established")}</p><p>${escapeHtml(s.excerpt.slice(0,1600))}</p>`).join("")}${evidenceGapsHtml(report)}</section></body>`);
 }
 
 function escapeHtml(str) {

@@ -8,7 +8,7 @@ import { Redis } from '@upstash/redis';
 import { limitRequest } from '../shared/rate-limit.js';
 import { readBoundedJson } from '../shared/request-json.js';
 import { budgetedModelFetch } from '../shared/model-budget.js';
-import { reportCitationOptions, validateEvidence, readinessScore } from '../shared/report.js';
+import { reportCitationOptions, resolveFocusedReport, validateEvidence, validateFocusedDraft, readinessScore } from '../shared/report.js';
 
 test('unassessed readiness stays unknown and existing report scores keep their scale', () => {
   assert.equal(readinessScore({ auditScores: null }), null);
@@ -23,7 +23,7 @@ test('writer schema binds citation quotes to their source and rejects invented e
   const findings = [{ sourceId: 'source-one', quote: 'Customers upload invoices' }];
   const { schema, references } = reportCitationOptions(sources, findings);
   const claims = schema.shape.claims;
-  const claim = { text: 'Invoice upload is part of onboarding.', evidenceId: 'E1' };
+  const claim = { text: 'Invoice upload is part of onboarding.', evidenceId: 'E1', focus: 'Business challenge' };
   assert.ok(claims.safeParse([claim]).success);
   assert.equal(claims.safeParse([{ ...claim, evidenceId: 'invented' }]).success, false);
   assert.deepEqual(references.E1, findings[0]);
@@ -35,7 +35,38 @@ test('writer schema binds citation quotes to their source and rejects invented e
   const body = 'Optical processors support Ethernet and InfiniBand in compatible cloud data centers.';
   const { references: pageQuotes } = reportCitationOptions([{ id: 'product', excerpt: `Products\nLogin\nOptical processors\n${body}` }], []);
   assert.deepEqual(Object.values(pageQuotes), [{ sourceId: 'product', quote: body }]);
-  assert.equal(schema.shape.recommendedNextSteps.safeParse(Array(4).fill({ content: 'Check requirements', reasoning: 'They are not established.' })).success, false);
+  assert.equal(schema.shape.recommendedNextSteps.safeParse(Array(4).fill({ content: 'Check requirements', reasoning: 'They are not established.', focus: 'Business challenge', evidenceId: null })).success, false);
+});
+
+test('focused findings follow the submitted topic order and steps retain a valid source or an explicit gap', () => {
+  const topics = ['Lead generation', 'Automating workflows'];
+  const sources = [{ id: 'one', excerpt: 'The company offers a guide to automate onboarding with examples.' }, { id: 'two', excerpt: 'The company publishes a starter checklist for new prospects.' }];
+  const { schema, references } = reportCitationOptions(sources, [], topics);
+  const claims = [
+    { text: 'The company offers an onboarding guide.', focus: topics[1], evidenceId: 'E1' },
+    { text: 'The company publishes a prospect checklist.', focus: topics[0], evidenceId: 'E2' },
+  ];
+  const step = { content: 'Confirm whether the guide covers your process.', reasoning: 'The public page does not show the full guide.', focus: topics[1] };
+  assert.equal(schema.shape.recommendedNextSteps.safeParse([{ ...step, evidenceId: 'E404' }]).success, false);
+  assert.equal(schema.shape.claims.safeParse([{ ...claims[0], focus: 'Unrequested topic' }]).success, false);
+  const result = resolveFocusedReport({ claims: [...claims, claims[1]], recommendedNextSteps: [{ ...step, evidenceId: null }, { ...step, focus: topics[0], evidenceId: 'E2' }] }, topics, references);
+  assert.deepEqual(result.claims.map(claim => claim.focus), topics);
+  assert.deepEqual(result.recommendedNextSteps.map(item => item.sourceId), ['two', null]);
+  const citedOutput = { claims, recommendedNextSteps: [{ ...step, reasoning: 'Check E2 for context.', evidenceId: 'E2' }] };
+  const fixed = resolveFocusedReport(citedOutput, topics, references, [{ id: 'two', title: 'Starter checklist' }]);
+  assert.equal(fixed.recommendedNextSteps[0].reasoning, 'Check Starter checklist for context.');
+  assert.match(fixed.executiveSummary, /Lead generation and Automating workflows/);
+  assert.throws(() => resolveFocusedReport({ ...citedOutput, recommendedNextSteps: [{ ...step, reasoning: 'See E404.', evidenceId: null }] }, topics, references, sources), /unknown citation/);
+  assert.deepEqual(resolveFocusedReport({ ...citedOutput, claims: [claims[0]] }, topics, references, [{ id: 'two', title: 'Starter checklist' }]).evidenceGaps.map(item => item.focus), [topics[0]]);
+  const slogan = { E1: { sourceId: 'one', quote: 'Experience a unified agentic platform and work more efficiently.' } };
+  assert.deepEqual(resolveFocusedReport({ claims: [claims[0]], recommendedNextSteps: [] }, topics, slogan).claims, []);
+  validateEvidence({ ...result, painPoints: [], aiOpportunities: [] }, sources);
+  const exact = { ...result, executiveSummary: 'The public pages describe guides and checklists.', claims: result.claims.map(item => ({ ...item, text: item.quote })) };
+  assert.doesNotThrow(() => validateFocusedDraft(exact));
+  assert.throws(() => validateFocusedDraft({ ...exact, claims: [{ ...exact.claims[0], text: 'The guide reduced onboarding time by 20%.' }] }), /exact excerpt/);
+  assert.throws(() => validateFocusedDraft({ ...exact, recommendedNextSteps: [{ ...step, reasoning: 'Read E2 first.' }] }), /citation IDs/);
+  assert.throws(() => validateFocusedDraft({ ...exact, claims: [] }), /specific gap/);
+  assert.doesNotThrow(() => validateFocusedDraft({ ...exact, claims: [], evidenceGaps: [{ focus: topics[0], question: 'Can the vendor show a qualifying workflow?' }] }));
 });
 
 test('model requests fail closed on a shared pilot budget, with separate provider counters', async t => {

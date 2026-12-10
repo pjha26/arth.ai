@@ -85,19 +85,21 @@ export default async function PublicReportPage({ params }: { params: Promise<{ i
         ) : ready ? (
           <>
             <nav className="ui-document-links" aria-label="Report sections">
-              {research && <a href="#findings">Evidence</a>}
+              {research && research.claims.length > 0 && <a href="#findings">Evidence</a>}
+              {!!research?.evidenceGaps?.length && <a href="#evidence-gaps">What to verify</a>}
               {research && <a href="#next-steps">Next steps</a>}
               <a href="#report-chat">Report chat</a>
             </nav>
-            {research && (
+            {research && research.claims.length > 0 && (
               <section className="ui-document-section" id="findings" aria-labelledby="findings-title">
                 <h2 id="findings-title" className="ui-step-title">Findings and evidence</h2>
                 <EvidenceRule />
                 <ol className="ui-ruled-list">
-                  {research.claims.map(({ text, sourceId, quote }, index) => {
+                  {research.claims.map(({ text, sourceId, quote, focus }, index) => {
                     const source = sources.find(item => item.id === sourceId || item.id === `${id}-${sourceId}`);
                     return <li key={index}>
-                      <strong>{text}</strong>
+                      {focus && <p className="ui-label">{focus}</p>}
+                      {text !== quote && <strong>{text}</strong>}
                       <blockquote className="ui-evidence-quote"><q>{quote}</q></blockquote>
                       {source && <a className="ui-text-link" href={source.url} target="_blank" rel="noreferrer">{source.title || source.url} ↗</a>}
                     </li>;
@@ -105,12 +107,27 @@ export default async function PublicReportPage({ params }: { params: Promise<{ i
                 </ol>
               </section>
             )}
+            {!!research?.evidenceGaps?.length && <section className="ui-document-section" id="evidence-gaps" aria-labelledby="evidence-gaps-title">
+              <h2 className="ui-step-title" id="evidence-gaps-title">What the evidence doesn’t answer</h2>
+              <ol className="ui-ruled-list">
+                {research.evidenceGaps.map((gap, index) => <li key={index}><p className="ui-label">{gap.focus}</p><strong>{gap.question}</strong></li>)}
+              </ol>
+              {!research.claims.length && sources.length > 0 && <details className="ui-updates">
+                <summary>Sources reviewed</summary>
+                <ul>{sources.map(source => <li key={source.id}><a className="ui-text-link" href={source.url} target="_blank" rel="noreferrer">{source.title || source.url} ↗</a></li>)}</ul>
+              </details>}
+            </section>}
             {research && <section className="ui-document-section" id="next-steps" aria-labelledby="next-steps-title">
               <h2 className="ui-step-title" id="next-steps-title">Recommended next steps</h2>
               <ol className="ui-ruled-list">
-                {research.recommendedNextSteps.map((step, index) => <li key={index}>
-                  <strong>{step.content}</strong><p className="ui-help">{step.reasoning}</p>
-                </li>)}
+                {research.recommendedNextSteps.map((step, index) => {
+                  const source = step.sourceId && sources.find(item => item.id === step.sourceId || item.id === `${id}-${step.sourceId}`);
+                  return <li key={index}>
+                    {step.focus && <p className="ui-label">{step.focus}</p>}
+                    <strong>{step.content}</strong><p className="ui-help">{step.reasoning}</p>
+                    {source && <a className="ui-text-link" href={source.url} target="_blank" rel="noreferrer">{source.title || source.url} ↗</a>}
+                  </li>;
+                })}
               </ol>
             </section>}
             <section className="ui-document-section" id="report-chat" aria-labelledby="report-chat-title">

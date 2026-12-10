@@ -34,7 +34,7 @@ axios.defaults.adapter = async config => {
 };
 const json = (data, status = 200) => Response.json(data, { status });
 function report(data) {
-  const s = data.sources[0], quote = s.excerpt.slice(0, 95);
+  const s = data.sources[0], quote = s.excerpt?.slice(0, 95) ?? Object.values(data.citationOptions)[0].quote;
   return {
     executiveSummary: `Controlled staging analysis for ${data.company}. The website self-reports accounting software [${s.id}]. Recommendations are hypotheses.`,
     marketPosition: { reasoning: 'Only the provided website statements were used.', content: `Accounting software is described by the source [${s.id}]. Competitive position is not established.` },
@@ -120,19 +120,22 @@ globalThis.fetch = async (input, init) => {
       }
       await log({ provider: 'google-fixture', action: 'writer' });
       const draft = report(data);
-      const evidenceId = Object.keys(data.citationOptions)[0];
+      const focus = data.challengeTags[0];
+      const evidenceId = (focus === 'Automating workflows' ? Object.keys(data.citationOptions).find(id => /has an API/.test(data.citationOptions[id].quote)) : null) ?? Object.keys(data.citationOptions)[0];
       const cite = item => ({ ...item, evidence: item.evidence.map(() => evidenceId) });
-      return json(generation({ ...draft, claims: draft.claims.map(({ text }) => ({ text, evidenceId })),
-        painPoints: draft.painPoints.map(cite), aiOpportunities: draft.aiOpportunities.map(cite) }));
+      const claims = [{ text: data.citationOptions[evidenceId].quote, focus, evidenceId }];
+      const recommendedNextSteps = draft.recommendedNextSteps.map(step => ({ ...step, focus, evidenceId }));
+      if (data.reviewFeedback) return json(generation({ executiveSummary: draft.executiveSummary, claims, recommendedNextSteps, evidenceGaps: [] }));
+      return json(generation({ ...draft, claims, recommendedNextSteps, evidenceGaps: [], painPoints: draft.painPoints.map(cite), aiOpportunities: draft.aiOpportunities.map(cite) }));
     }
-    if (system.startsWith('Independently audit every section')) {
+    if (system.startsWith('Audit the report content')) {
       if (process.env.ARTHAI_SCENARIO === 'review-outage') return json({ error: { code: 503, message: 'Controlled verifier outage', status: 'UNAVAILABLE' } }, 503);
       if (process.env.ARTHAI_SCENARIO === 'review-revision' && !rejectedDraft) {
         rejectedDraft = true;
         await log({ provider: 'google-fixture', action: 'review-rejected' });
-        return json(generation({ approved: false, reason: 'Remove the unsupported market claim.' }));
+        return json(generation({ directlyRelevant: data.report.claims.map(() => false), approved: true, reason: 'Remove the unsupported market claim.' }));
       }
-      await log({ provider: 'google-fixture', action: 'review' }); return json(generation({ approved: true, reason: 'Controlled integration fixture; semantic accuracy is not being evaluated.' }));
+      await log({ provider: 'google-fixture', action: 'review' }); return json(generation({ directlyRelevant: data.report.claims.map(() => true), approved: true, reason: 'Controlled integration fixture; semantic accuracy is not being evaluated.' }));
     }
     throw new Error('Unrecognized model operation in staging fixture');
   }

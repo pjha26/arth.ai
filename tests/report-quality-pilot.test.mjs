@@ -70,6 +70,11 @@ test('report pilot validates first and preserves generated and insufficient-evid
   env.ARTHAI_SCENARIO = 'review-revision';
   const revised = run('--live');
   assert.equal(revised.status, 0, revised.error?.message ?? revised.stderr);
+  const recovered = await read(path.join(JSON.parse(revised.stdout).output, 'case-complete.json'));
+  assert.equal(recovered.report.analysisScope, 'focused_recovery');
+  assert.equal(recovered.report.auditScores, null);
+  assert.deepEqual(recovered.report.aiOpportunities, []);
+  assert.equal(recovered.report.recommendedNextSteps[0].sourceId, recovered.sources[0].id);
   const revisionEvents = (await readFile(eventsPath, 'utf8')).trim().split('\n').map(JSON.parse);
   assert.deepEqual(revisionEvents.slice(-4).map(event => event.action), ['writer', 'review-rejected', 'writer', 'review']);
 
