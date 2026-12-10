@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { Redis } from '@upstash/redis';
 import { mkdir, appendFile, readFile, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -10,6 +11,13 @@ const fixtureText = 'Staging Research Company builds accounting software for sma
 const source = 'https://www.iana.org';
 const reportPilot = process.env.ARTHAI_REPORT_PILOT_FIXTURE === '1';
 let rejectedDraft = false;
+if (reportPilot && process.env.ARTHAI_SCENARIO === 'groq-budget') {
+  Redis.fromEnv = () => ({ eval: async (_script, [key]) => {
+    const provider = key.split(':')[1];
+    await log({ provider, action: 'budget' });
+    return provider === 'groq' ? -2 : 1;
+  } });
+}
 const originalAdapter = axios.getAdapter(axios.defaults.adapter);
 axios.defaults.adapter = async config => {
   const url = new URL(config.url);

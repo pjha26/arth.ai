@@ -102,4 +102,17 @@ test('report pilot validates first and preserves generated and insufficient-evid
   const quotaCalls = (await readFile(eventsPath, 'utf8')).trim().split('\n').map(JSON.parse)
     .filter(event => event.action === 'quota');
   assert.ok(quotaCalls.length > 0 && quotaCalls.length <= 6);
+
+  await writeFile(manifest, JSON.stringify({ cases: [complete] }));
+  Object.assign(env, { ARTHAI_SCENARIO: 'groq-budget', FREE_PILOT_MODE: 'true', REPORT_PROVIDER: 'groq', REPORT_MODEL: 'openai/gpt-oss-120b', GROQ_API_KEY: 'fixture', UPSTASH_REDIS_REST_URL: 'https://redis.example.invalid', UPSTASH_REDIS_REST_TOKEN: 'fixture' });
+  const fallback = run('--live');
+  assert.equal(fallback.status, 0, fallback.error?.message ?? fallback.stderr);
+  const continued = await read(path.join(JSON.parse(fallback.stdout).output, 'case-complete.json'));
+  assert.deepEqual(continued.report.analysisFallback, { provider: 'google', model: 'gemini-2.5-flash' });
+  assert.equal(continued.report.verificationStatus, 'reviewed');
+  assert.equal(continued.report.auditScores, null);
+  const fallbackEvents = (await readFile(eventsPath, 'utf8')).trim().split('\n').map(JSON.parse);
+  assert.deepEqual(fallbackEvents.slice(-5).map(event => [event.provider, event.action]), [
+    ['groq', 'budget'], ['google', 'budget'], ['google-fixture', 'writer'], ['google', 'budget'], ['google-fixture', 'review'],
+  ]);
 });
