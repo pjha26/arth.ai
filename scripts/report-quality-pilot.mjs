@@ -23,7 +23,7 @@ const caseSchema = z.object({
 const usage = 'Usage: node scripts/report-quality-pilot.mjs CASES.json [--live]\n'
   + 'Provide {"cases":[...]} with id, website, companyName, personaType, painPoints, expected, expectedFacts, and expectedUnknowns.\n'
   + 'Use expected="generated" or expected="insufficient-evidence" and arrays of strings for facts and unknowns.\n'
-  + 'By default this validates the manifest. --live runs the scraper and model using the configured Gemini key.\n'
+  + 'By default this validates the manifest. --live runs the scraper and configured report provider.\n'
   + 'For each case, read case-*.json, fill in review-*.json, then pass the completed review files to scripts/report-quality-benchmark.mjs.';
 
 try {
@@ -66,6 +66,7 @@ async function runPilot(cases, manifestSha256) {
     let actual = 'failed';
     let failedStage = 'source-collection';
     let failureCode = null;
+    let providerStatus = null;
     try {
       const enriched = await enrich(lead);
       sources = enriched.sources;
@@ -89,6 +90,7 @@ async function runPilot(cases, manifestSha256) {
         if (NoObjectGeneratedError.isInstance(cause)) {
           failureCode = cause.finishReason === 'length' ? 'model-output-truncated' : 'model-output-invalid';
         } else if (APICallError.isInstance(cause)) {
+          providerStatus = cause.statusCode ?? null;
           if (cause.statusCode === 429) {
             modelRateLimited = true;
             failureCode = 'model-rate-limited';
@@ -103,13 +105,13 @@ async function runPilot(cases, manifestSha256) {
 
     const packetFile = `case-${entry.id}.json`;
     const reviewFile = `review-${entry.id}.json`;
-    await save(packetFile, { reportId, model, case: entry, actual, failedStage, failureCode, sources, report });
+    await save(packetFile, { reportId, model, case: entry, actual, failedStage, failureCode, providerStatus, sources, report });
     await save(reviewFile, {
       version: 2, reportId, generationAttempt: 1, expected: entry.expected, actual, notes: '',
       ratings: report ? { citations: null, uncertainty: null, usefulness: null } : null,
       claims: report ? report.claims.map(claim => ({ text: claim.text, verdict: null, citation: null })) : [],
     });
-    results.push({ id: entry.id, expected: entry.expected, actual, failureCode, packetFile, reviewFile });
+    results.push({ id: entry.id, expected: entry.expected, actual, failureCode, providerStatus, packetFile, reviewFile });
   }
 
   await save('run.json', { model, manifestSha256, startedAt, results });

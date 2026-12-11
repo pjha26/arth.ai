@@ -18,7 +18,7 @@ For a supervised free pilot, set `FREE_PILOT_MODE=true` on both web and worker. 
 
 To use Groq when Gemini report generation is unavailable, set `REPORT_PROVIDER=groq` and `GROQ_API_KEY` on the worker. Remove any Gemini-specific `REPORT_MODEL` override to use Groq's default. In pilot mode Groq drafts directly from shorter source excerpts and independently reviews the result. The Groq path skips optional visual analysis. The Gemini key is still used for embeddings.
 
-When Groq returns HTTP 429, report generation continues with Gemini using the configured Gemini key and its own pilot request budget. The remaining analysis and review calls for that report stay on Gemini. Set `GEMINI_REPORT_FALLBACK_MODEL` on the worker to choose a different Gemini model. The default is `gemini-2.5-flash`. If Gemini also cannot complete analysis, the existing source brief fallback applies.
+When Groq returns HTTP 429, report generation continues with `gemini-3.5-flash-lite` using the configured Gemini key and Gemini's pilot request budget. Set `GEMINI_REPORT_FALLBACK_MODEL` on the worker to override that first fallback. On an upstream Gemini 503 `UNAVAILABLE` response, the report switches once to `gemini-3.8-flash` and uses it for the remaining analysis and review calls under the same Gemini budget. If analysis still fails, the existing source brief fallback applies.
 
 Pilot-mode Gemini and Groq requests each share Redis counters across report generation, monitoring, previews, embeddings, and chat. The default for each provider is six requests per fixed minute and forty per UTC day. Set the provider-specific `GEMINI_PILOT_REQUESTS_PER_*` and `GROQ_PILOT_REQUESTS_PER_*` values below your actual account limits. Set either limit to zero to disable that provider. Keep limits consistent on web and worker. The application blocks new provider calls when the budget is exhausted or unavailable. These are request ceilings for this app. Account billing, external callers, token limits, and provider reset schedules must be checked separately.
 
@@ -59,7 +59,7 @@ The vector migration moves pgvector to `extensions` with `ALTER EXTENSION`. Appl
 
 The dispatch reconciler recovers newly saved pending reports every minute. Stable job IDs include the report attempt. Generation retries reuse reviewed analysis and an existing PDF checkpoint. Failed generations can be retried by staff. Missing evidence stays an explicit failure, not a template report.
 
-Separate inbound requests may reuse public website excerpts from a completed, reviewed report for the same company for at most six hours. Every excerpt must match the website host, retain its original retrieval/publication dates, and pass freshness/size checks. Prospect context, recommendations, conversations, and delivery are never shared. The report labels reused excerpts. Staff re-audits and monitoring-triggered reports set `freshResearch` and bypass this cache; apply the additive research-freshness migration before deploying the updated worker.
+Reports without challenge details may reuse public website excerpts from a completed, reviewed report without challenge details for the same company for at most six hours. Every excerpt must match the website host, retain its original retrieval/publication dates, and pass freshness and size checks. The report labels reused excerpts. Reports with a submitted challenge collect their own evidence, and staff re-audits and monitoring-triggered reports bypass the cache with `freshResearch`.
 
 ## Run and check
 

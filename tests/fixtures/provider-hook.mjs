@@ -11,10 +11,11 @@ const fixtureText = 'Staging Research Company builds accounting software for sma
 const source = 'https://www.iana.org';
 const reportPilot = process.env.ARTHAI_REPORT_PILOT_FIXTURE === '1';
 let rejectedDraft = false;
-if (reportPilot && process.env.ARTHAI_SCENARIO === 'groq-budget') {
+if (reportPilot && ['groq-budget', 'gemini-capacity', 'gemini-budget-unavailable'].includes(process.env.ARTHAI_SCENARIO)) {
   Redis.fromEnv = () => ({ eval: async (_script, [key]) => {
     const provider = key.split(':')[1];
     await log({ provider, action: 'budget' });
+    if (provider === 'google' && process.env.ARTHAI_SCENARIO === 'gemini-budget-unavailable') throw new Error('Controlled budget outage');
     return provider === 'groq' ? -2 : 1;
   } });
 }
@@ -74,6 +75,11 @@ globalThis.fetch = async (input, init) => {
   }
   if (url.hostname === '127.0.0.1') return originalFetch(request);
   if (url.hostname === 'generativelanguage.googleapis.com') {
+    if (reportPilot && process.env.ARTHAI_SCENARIO === 'gemini-capacity') {
+      const model = url.pathname.split('/').at(-1).split(':')[0];
+      await log({ provider: 'google-fixture', action: 'capacity-test', model });
+      if (model !== 'gemini-3.8-flash') return json({ error: { code: 503, message: 'Controlled model capacity error', status: 'UNAVAILABLE' } }, 503);
+    }
     if (process.env.ARTHAI_SCENARIO === 'quota') {
       if (reportPilot) await log({ provider: 'google-fixture', action: 'quota' });
       return json({ error: { code: 429, message: 'Controlled quota exhaustion', status: 'RESOURCE_EXHAUSTED' } }, 429);

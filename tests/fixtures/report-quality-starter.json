@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "id": "iqvia-commercial-launch",
+      "website": "https://www.iqvia.com/",
+      "companyName": "IQVIA",
+      "personaType": "marketer",
+      "challengeTags": ["Competitive positioning"],
+      "painPoints": "A hypothetical emerging biopharma marketing team is evaluating IQVIA for commercial launch support. What public evidence describes its commercialization, market access and stakeholder engagement services? What should the buyer verify about service scope and fees before choosing a vendor?",
+      "expected": "generated",
+      "expectedFacts": ["IQVIA describes a commercialization framework for emerging biopharma that covers market access and stakeholder engagement."],
+      "expectedUnknowns": ["Exact fees and the scope of a contract for this buyer are unverified."]
+    },
+    {
+      "id": "marvell-pam4-fit",
+      "website": "https://www.marvell.com/",
+      "companyName": "Marvell",
+      "personaType": "cto",
+      "challengeTags": ["Competitive positioning"],
+      "painPoints": "A hypothetical data center buyer is evaluating Marvell PAM4 optical DSPs for an 800G interconnect. Which public product documentation identifies Ethernet or InfiniBand support and the relevant data rates? What still needs verification for a specific module and host platform?",
+      "expected": "generated",
+      "expectedFacts": ["Marvell describes PAM4 optical DSP families for data center interconnects and publishes Ethernet or InfiniBand support and rates for selected products."],
+      "expectedUnknowns": ["Specific module and host compatibility and buyer-environment performance are unverified."]
+    }
+  ]
+}

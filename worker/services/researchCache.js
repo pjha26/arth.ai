@@ -6,10 +6,11 @@ const ttl = 6 * 3600000;
 const host = url => publicUrl(url).hostname.replace(/^www\./, '').toLowerCase();
 
 export async function enrichCompany(lead, companyId, freshResearch, { prisma, enrich }) {
-  if (!freshResearch) {
+  if (!freshResearch && !lead.painPoints?.trim() && !lead.challengeTags?.length) {
     const now = new Date();
     const previous = await prisma.report.findFirst({
       where: { companyId, status: 'done', verificationStatus: 'reviewed', insights: { path: ['evidenceExtractionVersion'], equals: EVIDENCE_EXTRACTION_VERSION },
+        lead: { is: { painPoints: '', challengeTags: { isEmpty: true } } },
         sources: { some: {}, every: { retrievedAt: { gte: new Date(now.getTime() - ttl), lte: now } } } },
       orderBy: { generatedAt: 'desc' }, select: { sources: { take: 5 } },
     });

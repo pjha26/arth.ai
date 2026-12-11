@@ -2,7 +2,33 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildEmailHtml } from '../worker/services/emailService.js';
 import { readReportPdf } from '../shared/storage.js';
-import { extractPage } from '../worker/services/enrichment.js';
+import { enrich, extractPage } from '../worker/services/enrichment.js';
+
+test('website research prioritizes challenge-specific pages and passages within the crawl limit', async () => {
+  const root = 'https://example.com';
+  const fetched = [];
+  const quote = 'The optical module supports 800G Ethernet and InfiniBand for data center interconnects.';
+  const noise = Array.from({ length: 25 }, (_, index) =>
+    `<p>General company information describes product history and corporate announcements number ${index}.</p>`).join('');
+  const result = await enrich({ website: root, companyName: 'Example', painPoints: 'Find 800G optical module Ethernet and InfiniBand specifications.' }, async url => {
+    fetched.push(url);
+    if (url === `${root}/`) {
+      return extractPage(`<main>${noise}</main><nav>
+        <a href="/about">About</a><a href="/products/history">History</a><a href="/solutions/consulting">Consulting</a>
+        <a href="/products/interconnect.html?ref=nav">800G optical module</a>
+        <a href="/products/interconnect.html#specs">Ethernet and InfiniBand</a>
+        <a href="/products/ethernet.pdf">800G optical module Ethernet InfiniBand</a>
+        <a href="https://different.example/products/800g">800G optical module Ethernet InfiniBand</a>
+        </nav>`, url);
+    }
+    return url.endsWith('interconnect.html')
+      ? extractPage(`<main>${noise}<p>${quote}</p></main>`, url)
+      : extractPage(`<main>${noise}</main>`, url.endsWith('/about') ? 'https://different.example/about' : url);
+  });
+  assert.deepEqual(fetched, [`${root}/`, `${root}/products/interconnect.html`, `${root}/about`, `${root}/products/history`]);
+  assert.ok(result.sources[1].excerpt.startsWith(quote));
+  assert.equal(result.sources.some(source => source.url.includes('different.example')), false);
+});
 import { deliverReport, queuePendingDelivery } from '../worker/services/delivery.js';
 
 process.env.AUTH_SECRET = 'unit-test-secret-with-at-least-32-characters';

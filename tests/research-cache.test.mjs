@@ -9,16 +9,17 @@ function fixture() {
   const services = { prisma: { report: { findFirst: async ({ where, select }) => {
     lookups++; assert.equal(where.companyId, 'company-id'); assert.equal(where.status, 'done'); assert.equal(where.verificationStatus, 'reviewed');
     assert.deepEqual(where.insights, { path: ['evidenceExtractionVersion'], equals: EVIDENCE_EXTRACTION_VERSION });
+    assert.deepEqual(where.lead, { is: { painPoints: '', challengeTags: { isEmpty: true } } });
     assert.deepEqual(Object.keys(select), ['sources']); return { sources: [source], insights: { prospectSecret: 'Never reuse this' } };
   } } }, enrich: async lead => { crawls++; return { fresh: true, companyName: lead.companyName }; } };
-  return { source, services, lead: { website: 'https://example.com', companyName: 'New requester', painPoints: 'Private challenge' }, crawls: () => crawls, lookups: () => lookups };
+  return { source, services, lead: { website: 'https://example.com', companyName: 'New requester', painPoints: '' }, crawls: () => crawls, lookups: () => lookups };
 }
 
 test('fresh reviewed evidence is reused without another lead context or regenerated retrieval dates', async () => {
   const f = fixture(); const result = await enrichCompany(f.lead, 'company-id', false, f.services);
   assert.equal(f.crawls(), 0); assert.equal(result.researchCacheHit, true);
   assert.equal(result.sources[0].retrievedAt, f.source.retrievedAt.toISOString());
-  assert.ok(!JSON.stringify(result).includes('prospectSecret')); assert.ok(!JSON.stringify(result).includes('Private challenge'));
+  assert.ok(!JSON.stringify(result).includes('prospectSecret'));
 });
 
 test('old, future, unrelated, private, and insufficient cached sources require a fresh crawl', async () => {
@@ -37,4 +38,13 @@ test('old, future, unrelated, private, and insufficient cached sources require a
 test('explicit fresh research bypasses cache lookups', async () => {
   const f = fixture(); await enrichCompany(f.lead, 'company-id', true, f.services);
   assert.equal(f.lookups(), 0); assert.equal(f.crawls(), 1);
+});
+
+test('a submitted challenge gets its own source selection', async () => {
+  for (const challenge of [{ painPoints: 'Compare payment processing options' }, { challengeTags: ['Lead generation'] }]) {
+    const f = fixture();
+    await enrichCompany({ ...f.lead, ...challenge }, 'company-id', false, f.services);
+    assert.equal(f.lookups(), 0);
+    assert.equal(f.crawls(), 1);
+  }
 });

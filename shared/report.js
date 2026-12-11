@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const INSUFFICIENT_RESEARCH_EVIDENCE = 'Insufficient public website evidence to produce a report';
-export const EVIDENCE_EXTRACTION_VERSION = 2;
+export const EVIDENCE_EXTRACTION_VERSION = 3;
 
 export class ReportReviewError extends Error {}
 

@@ -108,11 +108,31 @@ test('report pilot validates first and preserves generated and insufficient-evid
   const fallback = run('--live');
   assert.equal(fallback.status, 0, fallback.error?.message ?? fallback.stderr);
   const continued = await read(path.join(JSON.parse(fallback.stdout).output, 'case-complete.json'));
-  assert.deepEqual(continued.report.analysisFallback, { provider: 'google', model: 'gemini-2.5-flash' });
+  assert.deepEqual(continued.report.analysisFallback, { provider: 'google', model: 'gemini-3.5-flash-lite' });
   assert.equal(continued.report.verificationStatus, 'reviewed');
   assert.equal(continued.report.auditScores, null);
+  assert.deepEqual(continued.report.painPoints, []);
+  assert.deepEqual(continued.report.aiOpportunities, []);
   const fallbackEvents = (await readFile(eventsPath, 'utf8')).trim().split('\n').map(JSON.parse);
   assert.deepEqual(fallbackEvents.slice(-5).map(event => [event.provider, event.action]), [
     ['groq', 'budget'], ['google', 'budget'], ['google-fixture', 'writer'], ['google', 'budget'], ['google-fixture', 'review'],
   ]);
+
+  env.ARTHAI_SCENARIO = 'gemini-capacity';
+  const switched = run('--live');
+  assert.equal(switched.status, 0, switched.error?.message ?? switched.stderr);
+  const switchedPacket = await read(path.join(JSON.parse(switched.stdout).output, 'case-complete.json'));
+  assert.deepEqual(switchedPacket.report.analysisFallback, { provider: 'google', model: 'gemini-3.8-flash' });
+  const eventsAfterSwitch = (await readFile(eventsPath, 'utf8')).trim().split('\n').map(JSON.parse);
+  assert.deepEqual(eventsAfterSwitch.filter(event => event.action === 'capacity-test').map(event => event.model),
+    ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.8-flash']);
+
+  env.ARTHAI_SCENARIO = 'gemini-budget-unavailable';
+  const unavailable = run('--live');
+  assert.equal(unavailable.status, 1, unavailable.stderr);
+  const budgetPacket = await read(path.join(JSON.parse(unavailable.stdout).output, 'case-complete.json'));
+  assert.equal(budgetPacket.providerStatus, 503);
+  const eventsAfterBudgetFailure = (await readFile(eventsPath, 'utf8')).trim().split('\n').map(JSON.parse);
+  assert.deepEqual(eventsAfterBudgetFailure.slice(eventsAfterSwitch.length).map(event => [event.provider, event.action]),
+    [['groq', 'budget'], ['google', 'budget']]);
 });
