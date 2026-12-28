@@ -154,7 +154,6 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
-  const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
 
   // Filter and sort leads (highest intent score first)
   const filtered = useMemo(() => {
@@ -176,13 +175,6 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
   }, [leads, search, statusFilter]);
 
   const selectedLead = useMemo(() => leads.find((l) => l.id === selectedLeadId), [leads, selectedLeadId]);
-
-  const toggleRow = (id: string, e: React.SyntheticEvent) => {
-    e.stopPropagation();
-    const next = new Set(selectedRows);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    setSelectedRows(next);
-  };
 
   const handleDelete = async (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -283,8 +275,6 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
                 className={`arth-lead-row ${selectedLeadId === lead.id ? 'active' : ''} ${viewMode === 'grid' ? 'is-card' : ''} ${lead.intentProbability != null && lead.intentProbability > 0.75 ? 'hot-signal' : ''}`}
                 onClick={() => setSelectedLeadId(lead.id)}
               >
-                <input type="checkbox" className="arth-checkbox" aria-label={`Select ${lead.companyName}`} checked={selectedRows.has(lead.id)} onChange={(e) => toggleRow(lead.id, e)} />
-                
                 <div className="arth-lead-avatar">
                   <img src={`https://www.google.com/s2/favicons?domain=${lead.website}&sz=64`} alt="" />
                 </div>
@@ -501,25 +491,6 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
         )}
       </AnimatePresence>
 
-      {/* Floating Bulk Actions Bar */}
-      <AnimatePresence>
-        {selectedRows.size > 0 && (
-          <motion.div 
-            className="arth-bulk-bar"
-            initial={{ y: 100, opacity: 0, x: "-50%" }}
-            animate={{ y: 0, opacity: 1, x: "-50%" }}
-            exit={{ y: 100, opacity: 0, x: "-50%" }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-              <span className="arth-bulk-count">{selectedRows.size} leads selected</span>
-              <div style={{ width: 1, height: 24, background: 'var(--c-border-strong)' }} />
-              <button className="arth-btn-secondary arth-bulk-btn"><DeskIcon name="download" /> Download All</button>
-              <button className="arth-btn-secondary arth-bulk-btn"><DeskIcon name="csv" /> Export CSV</button>
-              <button className="arth-btn-error arth-bulk-btn"><DeskIcon name="delete" /> Delete Selected</button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

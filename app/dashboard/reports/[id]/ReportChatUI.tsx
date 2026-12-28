@@ -87,24 +87,23 @@ export default function ReportChatUI({ report, onClose }: { report: ReportView, 
   const messagesRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+  const FOLLOWUP = "What evidence supports the top recommendation?";
   const CHIPS = [
-    { text: "What's the biggest risk?",             full: false },
-    { text: "Write a cold email using these insights", full: false },
-    { text: "How do they compare to competitors?",  full: false },
-    { text: "What should I prioritize first?",      full: false },
-    { text: "Summarize this report in 3 bullets",   full: true  },
+    { text: "Summarize the report's findings", full: false },
+    { text: "Which sources does the report cite?", full: false },
+    { text: "What should I prioritize first?", full: false },
+    { text: "What questions does the evidence leave open?", full: false },
+    { text: FOLLOWUP, full: true },
   ];
 
-  const FOLLOWUP = "What should I prioritize first?";
-
   const score = report.score || null;
-  const industry = report.company?.industry || "Software";
-  const topSignal = report.insights?.auditScores?.automationPotential != null ? `Automation Potential ${report.insights.auditScores.automationPotential}/10` : "Not assessed";
+  const industry = report.company?.industry?.trim();
+  const automationPotential = report.insights?.auditScores?.automationPotential;
 
   const PILLS = [
     { icon: "📊", label: `Overall Score: ${score ? `${score}/100` : "N/A"}` },
-    { icon: "🏭", label: `Industry: ${industry}` },
-    { icon: "⚡", label: `Top Signal: ${topSignal}` },
+    { icon: "🏭", label: industry ? `Industry: ${industry}` : "Industry unverified" },
+    { icon: "⚡", label: `Automation potential: ${automationPotential == null ? "Not assessed" : `${automationPotential}/10`}` },
   ];
 
   function handleInputChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
@@ -161,7 +160,7 @@ export default function ReportChatUI({ report, onClose }: { report: ReportView, 
         </div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
           <div className="cr-chat-subtitle" style={{ margin: 0 }}>
-            Ask anything about {companyName}&apos;s intelligence
+            Findings and sources for {companyName}
           </div>
           <div style={{ position: 'relative' }}>
             <button
@@ -232,10 +231,10 @@ export default function ReportChatUI({ report, onClose }: { report: ReportView, 
           <div className="cr-empty-state">
             <div className="cr-empty-icon">✦</div>
             <div className="cr-empty-heading">
-              I&apos;ve analyzed {companyName}&apos;s report
+              Explore {companyName}&apos;s report
             </div>
             <div className="cr-empty-sub">
-              Ask me anything about their intelligence, market position, or AI opportunities.
+              Ask about a finding, its source, or a recommended next step.
             </div>
             <div className="cr-suggestions-label">
               <span>Suggested questions</span>
@@ -292,7 +291,7 @@ export default function ReportChatUI({ report, onClose }: { report: ReportView, 
           <textarea
             ref={textareaRef}
             className="cr-textarea"
-            placeholder="Ask anything about this report..."
+            placeholder="Ask about a finding or its evidence"
             value={input}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}

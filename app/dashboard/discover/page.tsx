@@ -128,7 +128,7 @@ export default function DiscoverPage() {
         
           <header className="ui-desk-heading">
             <h1 className="arth-page-title">Lead Discovery</h1>
-            <p className="arth-page-sub">Find companies by industry, region, and public signals.</p>
+            <p className="arth-page-sub">Find companies by industry and region, with an optional website keyword.</p>
             <Link href="/dashboard/discover/catalogue" className="underline underline-offset-4">Open CSV catalogue</Link>
           </header>
 
@@ -145,8 +145,8 @@ export default function DiscoverPage() {
                 <input id="discover-region" required type="text" value={region} onChange={e => setRegion(e.target.value)} placeholder="e.g. San Francisco, CA" className="arth-input" />
               </div>
               <div>
-                <label htmlFor="discover-signal" className="arth-label">Intent Signal (Optional)</label>
-                <input id="discover-signal" type="text" value={signal} onChange={e => setSignal(e.target.value)} placeholder="e.g. Hiring, Funding" className="arth-input" />
+                <label htmlFor="discover-signal" className="arth-label">Website keyword</label>
+                <input id="discover-signal" type="text" value={signal} onChange={e => setSignal(e.target.value)} placeholder="e.g. hiring" className="arth-input" />
               </div>
               <fieldset>
                 <legend className="arth-label">Employee range (optional)</legend>

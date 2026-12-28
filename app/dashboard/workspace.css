@@ -71,7 +71,6 @@
 .hot-signal:hover { background: linear-gradient(to right, rgba(232, 93, 4, 0.08) 0%, var(--c-sidebar) 100%); }
 .hot-signal .circle { stroke: #E85D04; }
 .hot-signal .score-text { color: #E85D04; }
-.arth-checkbox { width: 16px; height: 16px; border-radius: 4px; accent-color: var(--c-accent); cursor: pointer; }
 .arth-lead-avatar { width: 36px; height: 36px; border-radius: 8px; background: var(--c-border); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
 .arth-lead-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .arth-lead-main-info { flex: 1; min-width: 0; }
@@ -109,7 +108,6 @@
 .arth-lead-row.is-card { flex-direction: column; align-items: flex-start; border: 1px solid var(--c-border); border-radius: 14px; gap: 12px; }
 .arth-lead-row.is-card .arth-lead-tags { width: 100%; justify-content: space-between; margin-top: 4px; }
 .arth-lead-row.is-card .arth-lead-score { position: absolute; top: 16px; right: 16px; }
-.arth-lead-row.is-card .arth-checkbox { position: absolute; top: 16px; right: 80px; }
 .arth-lead-row.is-card .arth-lead-actions { bottom: 16px; right: 16px; top: auto; background: transparent; padding: 0; }
 
 /* Skeletons */
@@ -142,14 +140,6 @@
 .arth-btn-primary:hover { opacity: 0.9; }
 .arth-btn-secondary { background: var(--c-surface); color: var(--c-heading); font-weight: 600; border: 1px solid var(--c-border-strong); cursor: pointer; transition: background 0.2s; }
 .arth-btn-secondary:hover { background: var(--c-border); }
-
-/* Floating Bulk Actions Bar */
-.arth-bulk-bar { position: fixed; bottom: 32px; left: 50%; background: var(--c-heading); color: #fff; padding: 12px 24px; border-radius: 99px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); z-index: 100; border: 1px solid rgba(255,255,255,0.1); }
-.arth-bulk-count { font-weight: 600; font-size: 14px; }
-.arth-bulk-btn { background: transparent; border: none; color: #fff; font-size: 13.5px; font-weight: 500; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; cursor: pointer; transition: background 0.2s; }
-.arth-bulk-btn:hover { background: rgba(255,255,255,0.1); }
-.arth-bulk-btn span { font-size: 18px; }
-.arth-bulk-btn.arth-btn-error:hover { background: var(--c-danger); color: #fff; }
 
 /* Tooltip */
 .arth-tooltip-content { border-radius: 2px; padding: 6px 10px; font-size: 12px; font-weight: 500; color: var(--ui-paper); background-color: var(--ui-ink); font-family: var(--ui-sans); }
@@ -292,7 +282,6 @@
 .ui-workspace .arth-ai-banner { background: var(--ui-inset); border-radius: 2px; }
 .ui-workspace .arth-ai-banner::before { content: none; }
 .ui-workspace .arth-ai-icon { background: var(--ui-action); color: var(--ui-on-action); border-radius: 2px; box-shadow: none; }
-.ui-workspace .arth-bulk-bar { background: var(--ui-olive); color: var(--ui-on-olive); max-width: calc(100vw - 32px); border-radius: 2px; }
 @media (max-width: 1100px) {
   .ui-workspace .arth-leads-layout { flex-direction: column; }
   .ui-workspace .arth-leads-main, .ui-workspace .arth-leads-panel { width: 100% !important; }
@@ -307,7 +296,6 @@
   .ui-workspace .arth-lead-actions { position: static; opacity: 1; transform: none; padding-left: 0; margin-left: auto; background: none; }
   .ui-workspace .arth-lead-score { margin-left: auto; }
   .ui-workspace .arth-lead-row.is-card .arth-lead-actions { position: static; }
-  .ui-workspace .arth-bulk-bar { left: 16px; right: 16px; bottom: 16px; padding: 10px; }
   .ui-workspace .arth-toolbar-toggle button { min-height: 36px; min-width: 36px; }
 }
 .ui-workspace .arth-panel-block { border-radius: 2px; }
