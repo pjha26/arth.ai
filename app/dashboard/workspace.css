@@ -38,7 +38,6 @@
 
 .arth-ai-banner { background: linear-gradient(135deg, #FBF0D9 0%, #FDF7EC 100%); border: 1px solid var(--c-border-strong); border-radius: 14px; padding: 18px 22px; display: flex; align-items: flex-start; gap: 14px; position: relative; overflow: hidden; }
 .arth-ai-banner::before { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='30' cy='30' r='1' fill='%23C4922A' opacity='0.12'/%3E%3C/svg%3E"); pointer-events: none; }
-.arth-ai-icon { width: 40px; height: 40px; background: var(--c-accent); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; box-shadow: 0 2px 8px rgba(196,146,42,0.3); }
 .arth-ai-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-accent); font-weight: 600; margin-bottom: 4px; }
 .arth-ai-text  { font-size: 14px; color: var(--c-text); line-height: 1.55; }
 .arth-ai-meta  { font-size: 11px; color: var(--c-muted); margin-top: 6px; display: flex; align-items: center; gap: 5px; }
@@ -281,7 +280,6 @@
 .ui-workspace .arth-lead-row:focus-within .arth-lead-actions { opacity: 1; transform: none; }
 .ui-workspace .arth-ai-banner { background: var(--ui-inset); border-radius: 2px; }
 .ui-workspace .arth-ai-banner::before { content: none; }
-.ui-workspace .arth-ai-icon { background: var(--ui-action); color: var(--ui-on-action); border-radius: 2px; box-shadow: none; }
 @media (max-width: 1100px) {
   .ui-workspace .arth-leads-layout { flex-direction: column; }
   .ui-workspace .arth-leads-main, .ui-workspace .arth-leads-panel { width: 100% !important; }

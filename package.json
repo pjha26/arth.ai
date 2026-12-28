@@ -32,7 +32,6 @@
     "@ai-sdk/react": "^3.0.193",
     "@prisma/client": "^5.22.0",
     "@radix-ui/react-tooltip": "^1.2.8",
-    "@tanstack/react-table": "^8.21.3",
     "@upstash/redis": "^1.38.0",
     "ai": "^6.0.191",
     "axios": "^1.16.1",
@@ -50,7 +49,6 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-markdown": "^10.1.0",
-    "recharts": "^3.8.1",
     "remark-gfm": "^4.0.1",
     "resend": "^6.12.3",
     "zod": "^4.4.3"

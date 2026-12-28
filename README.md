@@ -62,7 +62,7 @@ You'll need Node.js **22.12 or later**, PostgreSQL with **pgvector**, and Redis 
 
 | Directory | Role |
 | --- | --- |
-| `app/`, `components/` | Next.js and React frontend, report chat, staff CRM, and API routes |
+| `app/`, `components/` | Next.js and React frontend, report chat, staff CRM with inline SVG charts, and API routes |
 | `worker/` | BullMQ and Redis job processing, research, report generation, delivery, and recovery |
 | `shared/` | Evidence validation, scoped access, storage, and other web and worker contracts |
 | `prisma/` | Shared PostgreSQL schema and migrations |

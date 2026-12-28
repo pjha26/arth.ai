@@ -1,5 +1,4 @@
 import * as cheerio from 'cheerio';
-import axios from 'axios';
 import { createHash } from 'node:crypto';
 import { fetchPublicPage, publicUrl } from '../../shared/network.js';
 import { INSUFFICIENT_RESEARCH_EVIDENCE } from '../../shared/report.js';
@@ -114,14 +113,4 @@ export async function enrich(lead, scrape = scrapeWebsite) {
     companyTier: 'source-only', description: first.description, websiteSummary: sources.map(s => s.excerpt).join('\n'),
     techStack: [...new Set(pages.flatMap(p => p.techStack))], recentNews: [], logo: null, sources,
     rawContext: JSON.stringify(sources), validation: { valid: true, issues: [] } };
-}
-
-// Search hints are not evidence until the returned source has been fetched and identity checked.
-export async function fetchDuckDuckGoRaw(query) {
-  const { data } = await axios.get('https://api.duckduckgo.com/', { params: { q: query, format: 'json', no_html: 1 }, timeout: 6000, maxRedirects: 0 });
-  return data?.AbstractText || '';
-}
-
-export async function fetchDuckDuckGo(companyName) {
-  return { abstract: await fetchDuckDuckGoRaw(companyName).catch(() => ''), recentNews: [] };
 }

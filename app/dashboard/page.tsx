@@ -528,9 +528,6 @@ export default function Dashboard() {
 
   useEffect(() => {
     const t = setTimeout(() => { void fetchDashboardData(); setLoaded(true); }, 0);
-    
-    // Live Status Polling: poll every 5s if ANY lead is processing, else poll every 15s.
-    // Done dynamically in a ref to always use latest state.
     return () => clearTimeout(t);
   }, [fetchDashboardData]);
 
@@ -680,10 +677,8 @@ export default function Dashboard() {
                 </div>
               </div>
 
-              {/* AI Trend Intelligence */}
               <div style={{ marginBottom: 24, animation: "fadeSlideUp 0.5s ease both", animationDelay: "300ms" }}>
                 <div className="arth-ai-banner">
-                  <div className="arth-ai-icon">✦</div>
                   <div style={{ flex: 1 }}>
                     <div className="arth-ai-label">Research activity</div>
                     {trends.length ? (
