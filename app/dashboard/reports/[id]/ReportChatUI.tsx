@@ -51,7 +51,10 @@ const MODELS = [{ id: "google", label: "Gemini", badge: "Configured model" }, { 
 
 // Create transport OUTSIDE the component to avoid re-creation on every render
 function createTransport(reportId: string) {
-  return new DefaultChatTransport({ api: `/api/reports/${reportId}/chat` });
+  return new DefaultChatTransport({
+    api: `/api/reports/${reportId}/chat`,
+    prepareSendMessagesRequest: ({ body, messages }) => ({ body: { ...body, messages: messages.slice(-1) } }),
+  });
 }
 
 export default function ReportChatUI({ report, onClose }: { report: ReportView, onClose?: () => void }) {

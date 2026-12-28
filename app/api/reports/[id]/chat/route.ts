@@ -24,7 +24,7 @@ export async function GET(request: Request, { params }: Context) {
   const report = await prisma.report.findUnique({ where: { id }, select: { leadId: true } });
   if (!report || !access.staff && report.leadId !== access.leadId) return new Response('Not found', { status: 404 });
   const actor = access.staff ? 'staff' : access.leadId;
-  const rows = await prisma.chatMessage.findMany({ where: { reportId: id, actor }, orderBy: { createdAt: 'desc' }, take: 100 });
+  const rows = await prisma.chatMessage.findMany({ where: { reportId: id, actor }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 100 });
   return Response.json(rows.reverse().map(uiMessage), { headers: { 'Cache-Control': 'no-store' } });
 }
 
@@ -43,7 +43,7 @@ export async function POST(request: Request, { params }: Context) {
   const report = await prisma.report.findUnique({ where: { id }, include: { company: true, lead: true } });
   if (!report || !access.staff && report.leadId !== access.leadId) return new Response('Not found', { status: 404 });
   if (report.status !== 'done' || !report.chatEnabled) return Response.json({ error: 'Report is not ready for chat' }, { status: 409 });
-  const history = await prisma.chatMessage.findMany({ where: { reportId: id, actor }, orderBy: { createdAt: 'desc' }, take: 6 });
+  const history = await prisma.chatMessage.findMany({ where: { reportId: id, actor }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 6 });
   const message = await prisma.chatMessage.create({ data: { reportId: id, actor, role: 'user', content: userText } });
   if (!access.staff) after(async () => {
     await prisma.reportEvent.create({ data: { reportId: id, actor, type: 'chat' } });

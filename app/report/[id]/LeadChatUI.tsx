@@ -14,7 +14,10 @@ const prompts = [
 export default function LeadChatUI({ reportId, companyName }: { reportId: string; companyName: string }) {
   const [input, setInput] = useState("");
   const thread = useRef<HTMLDivElement>(null);
-  const transport = useMemo(() => new DefaultChatTransport({ api: `/api/reports/${reportId}/chat` }), [reportId]);
+  const transport = useMemo(() => new DefaultChatTransport({
+    api: `/api/reports/${reportId}/chat`,
+    prepareSendMessagesRequest: ({ body, messages }) => ({ body: { ...body, messages: messages.slice(-1) } }),
+  }), [reportId]);
   const { messages, sendMessage, status, setMessages, error } = useChat({ transport });
   const busy = status === "submitted" || status === "streaming";
 

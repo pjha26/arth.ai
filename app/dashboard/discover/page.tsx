@@ -9,7 +9,8 @@ import { formatDistanceToNow } from "date-fns";
 export default function DiscoverPage() {
   const [searches, setSearches] = useState<DiscoveryRecord[]>([]);
   const [activeSearchId, setActiveSearchId] = useState<string | null>(null);
-  const [activeSearchData, setActiveSearchData] = useState<DiscoveryRecord | null>(null);
+  const [searchResult, setSearchResult] = useState<DiscoveryRecord | null>(null);
+  const activeSearchData = searchResult?.id === activeSearchId ? searchResult : null;
   const [loading, setLoading] = useState(false);
   const [sizeMin, setSizeMin] = useState("");
   const [sizeMax, setSizeMax] = useState("");
@@ -62,32 +63,36 @@ export default function DiscoverPage() {
     }
   }
 
-  const fetchActiveSearch = async (id: string) => {
-    try {
-      const res = await fetch(`/api/discovery?searchId=${id}`);
-      const data = await res.json();
-      if (data.success) {
-        setActiveSearchData(data.data);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
   useEffect(() => {
     const initial = setTimeout(() => { void fetchSearches(); void fetchShortlist(); }, 0);
     return () => clearTimeout(initial);
   }, []);
 
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval> | undefined;
-    if (activeSearchId) {
-       setTimeout(() => void fetchActiveSearch(activeSearchId), 0);
-       interval = setInterval(() => {
-         fetchActiveSearch(activeSearchId);
-       }, 5000);
+    if (!activeSearchId) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    async function poll() {
+      try {
+        const response = await fetch(`/api/discovery?searchId=${activeSearchId}`, { signal: controller.signal });
+        const result = await response.json();
+        if (controller.signal.aborted) return;
+        if (result.success) {
+          setSearchResult(result.data);
+          if (result.data.status === 'completed' || result.data.status === 'failed') return;
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) console.error(error);
+      }
+      if (!controller.signal.aborted) timer = setTimeout(poll, 5000);
     }
-    return () => clearInterval(interval);
+
+    void poll();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [activeSearchId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
