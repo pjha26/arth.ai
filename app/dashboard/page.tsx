@@ -154,13 +154,14 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
+  const [pendingDeleteIds, setPendingDeleteIds] = useState<string[]>([]);
 
   // Filter and sort leads (highest intent score first)
   const filtered = useMemo(() => {
     const result = leads.filter((l) => {
       const matchSearch = l.companyName.toLowerCase().includes(search.toLowerCase()) || l.email.toLowerCase().includes(search.toLowerCase());
       const matchStatus = statusFilter === "All" || (statusFilter === 'pending' ? isResearchActive(l.status) : l.status === statusFilter);
-      return matchSearch && matchStatus;
+      return !pendingDeleteIds.includes(l.id) && matchSearch && matchStatus;
     });
 
     // Sort by score (DESC) and then by createdAt (DESC)
@@ -172,24 +173,18 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
     });
 
     return result;
-  }, [leads, search, statusFilter]);
+  }, [leads, search, statusFilter, pendingDeleteIds]);
 
   const selectedLead = useMemo(() => leads.find((l) => l.id === selectedLeadId), [leads, selectedLeadId]);
 
   const handleDelete = async (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    // Optimistic UI Delete
-    const previousLeads = [...leads];
-    setLeads(leads.filter((l) => l.id !== id));
+    setPendingDeleteIds(current => [...current, id]);
     if (selectedLeadId === id) setSelectedLeadId(null);
-    
-    try {
-      const response = await fetch(`/api/leads/${id}`, { method: "DELETE" });
-      if (!response.ok) throw new Error("Delete failed");
-    } catch {
-      // Revert if failed
-      setLeads(previousLeads);
-    }
+
+    const response = await fetch(`/api/leads/${id}`, { method: "DELETE" }).catch(() => null);
+    if (response?.ok) setLeads(current => current.filter(lead => lead.id !== id));
+    setPendingDeleteIds(current => current.filter(pendingId => pendingId !== id));
   };
 
 
