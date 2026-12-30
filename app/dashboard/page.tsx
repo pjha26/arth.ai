@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { DeskIcon } from "@/components/DeskIcon";
 import { useRouter } from 'next/navigation';
 import { isResearchActive } from '@/shared/status.js';
@@ -495,43 +495,56 @@ function LeadsView({ leads, setLeads, loading }: { leads: CRMReport[]; setLeads:
 export default function Dashboard() {
   const router = useRouter();
   const [active, setActive] = useState("analytics");
-  const [loaded, setLoaded] = useState(false);
 
   const [leads, setLeads] = useState<CRMReport[]>([]);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
-  const [lastSynced, setLastSynced] = useState<Date | null>(null);
+  const [leadSync, setLeadSync] = useState<{ page: number; at: Date } | null>(null);
+  const [analyticsSyncedAt, setAnalyticsSyncedAt] = useState<Date | null>(null);
+  const leadPage = active === "leads" ? page : null;
+  const lastSynced = leadPage === null ? analyticsSyncedAt : leadSync?.page === leadPage ? leadSync.at : null;
 
-  const fetchDashboardData = useCallback(async () => {
-    try {
-      const [leadsRes, analyticsRes] = await Promise.all([
-        fetch(`/api/leads?page=${page}`),
-        fetch("/api/analytics")
-      ]);
-      if (leadsRes.status === 401 || analyticsRes.status === 401) { router.replace('/login'); return; }
-      const leadsData = await leadsRes.json();
-      const analyticsData = await analyticsRes.json();
-      
-      if (leadsData.success) { setLeads(leadsData.leads); setPages(Math.max(1, leadsData.pages)); }
-      if (analyticsData.success) setAnalytics(analyticsData.data);
-      if (leadsData.success || analyticsData.success) setLastSynced(new Date());
-    } catch (err) {
-      console.error("Error fetching dashboard data", err);
+  useEffect(() => {
+    const controller = new AbortController();
+    const endpoint = leadPage === null ? "/api/analytics" : `/api/leads?page=${leadPage}`;
+    let delay = leadPage === null ? 60_000 : 15_000;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    async function poll() {
+      try {
+        const response = await fetch(endpoint, { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (response.status === 401) { router.replace('/login'); return; }
+        if (!response.ok) throw new Error(`Dashboard request failed (${response.status})`);
+
+        const result = await response.json();
+        if (controller.signal.aborted) return;
+        if (!result.success) throw new Error("Dashboard response incomplete");
+
+        const syncedAt = new Date();
+        if (leadPage === null) {
+          setAnalytics(result.data);
+          setAnalyticsSyncedAt(syncedAt);
+        } else {
+          const rows: CRMReport[] = result.leads;
+          delay = rows.some(lead => isResearchActive(lead.status)) ? 5_000 : 15_000;
+          setLeads(rows);
+          setPages(Math.max(1, result.pages));
+          setLeadSync({ page: leadPage, at: syncedAt });
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) console.error("Error fetching dashboard data", error);
+      }
+      if (!controller.signal.aborted) timer = setTimeout(poll, delay);
     }
-  }, [page, router]);
 
-  useEffect(() => {
-    const t = setTimeout(() => { void fetchDashboardData(); setLoaded(true); }, 0);
-    return () => clearTimeout(t);
-  }, [fetchDashboardData]);
-
-  useEffect(() => {
-    const hasPending = leads.some(l => isResearchActive(l.status));
-    const intervalTime = hasPending ? 5000 : 15000;
-    const interval = setInterval(fetchDashboardData, intervalTime);
-    return () => clearInterval(interval);
-  }, [leads, fetchDashboardData]);
+    void poll();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [leadPage, router]);
 
   // Map Data
   const stats = useMemo(() => {
@@ -701,7 +714,7 @@ export default function Dashboard() {
               </div>
             </>
           ) : (
-            <><div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 16 }}><button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</button><span>Page {page} of {pages} · Search filters this page</span><button disabled={page >= pages} onClick={() => setPage(p => p + 1)}>Next</button></div><LeadsView leads={leads} setLeads={setLeads} loading={!loaded} /></>
+            <><div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 16 }}><button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</button><span>Page {page} of {pages} · Search filters this page</span><button disabled={page >= pages} onClick={() => setPage(p => p + 1)}>Next</button></div><LeadsView leads={leads} setLeads={setLeads} loading={leadSync?.page !== page} /></>
           )}
 
         </main>
