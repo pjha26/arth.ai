@@ -28,7 +28,7 @@ export interface Analytics {
   qualificationByModel: { model: string | null; alerts: QualificationCounts; samples: QualificationCounts }[];
   overview: { totalLeads: number; generated: number; failed: number; avgReportScore: number | null; mostCommonIndustry: string; topPersona: string; peakSubmissionDay: string };
   industryBreakdown: { name: string; count: number }[];
-  personaPerformance: { persona: string; count: number; avgScore: number | null; conversionRate: string }[];
+  personaPerformance: { persona: string; count: number; avgScore: number | null; conversionRate: string; salesConversionRate: string }[];
   signalHeatmap: Record<string, number>; sparks: { leads: number[]; generated: number[]; failed: number[] }; trendIntelligence: string;
 }
 export interface DiscoveryRecord {

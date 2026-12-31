@@ -8,7 +8,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <div className="ui-workspace">
       <WorkspaceNav showDeals={dealsEnabled()} />
-      <div className="ui-workspace-content">{children}</div>
+      <div className="ui-workspace-content" id="workspace-content" tabIndex={-1}>{children}</div>
     </div>
   );
 }

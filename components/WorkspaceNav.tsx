@@ -19,7 +19,8 @@ export function WorkspaceNav({ showDeals }: { showDeals: boolean }) {
   const navigation = showDeals ? [...links, { href: '/dashboard/deals', label: 'Deals' }] : links;
   return (
     <header className="ui-workspace-nav">
-      <div className="ui-workspace-brand"><Wordmark /></div>
+      <a className="ui-skip" href="#workspace-content">Skip to content</a>
+      <Wordmark />
       <nav aria-label="Workspace">
         {navigation.map(({ href, label }) => (
           <Link key={href} href={href} aria-current={href === active ? "page" : undefined}>
