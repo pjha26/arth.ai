@@ -4,6 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { canQualifyLead } from "@/lib/lead-qualification";
 import { dealsEnabled } from "@/lib/deals";
 import { notFound } from "next/navigation";
+import { ReportBody } from "@/components/ReportBody";
+import { reportSchema, sourceSchema } from "@/shared/report.js";
+import { SOURCE_BRIEF_STATUS, SOURCE_BRIEF_NOTE } from "@/shared/status.js";
 import ReportLayoutClient from "./ReportLayoutClient";
 import LeadQualificationForm from "./LeadQualificationForm";
 
@@ -40,6 +43,17 @@ export default async function ReportPage(props: { params: Promise<{ id: string }
       allowDeal={dealsEnabled() && report.status === 'done'}
       saved={saved && { ...saved, reviewedAt: saved.reviewedAt.toISOString() }} />;
   }
-  return <ReportLayoutClient report={view as unknown as ReportView} alert={review && { ...review, message: message?.content ?? null }}
+  const ready = report.status === "done";
+  const sourceOnly = ready && report.verificationStatus === SOURCE_BRIEF_STATUS;
+  const parsed = ready && report.verificationStatus === "reviewed" ? reportSchema.safeParse(report.insights) : null;
+  const research = parsed?.success ? parsed.data : null;
+  const savedSources = sourceSchema.array().safeParse((report.insights as { sources?: unknown } | null)?.sources);
+  const sources = savedSources.success ? savedSources.data : [];
+  const content = ready && (research || sourceOnly || report.aiSummary) ? (
+    <ReportBody id={id} research={research} sources={sources} sourceOnly={sourceOnly}
+      summary={sourceOnly ? SOURCE_BRIEF_NOTE : research?.executiveSummary || report.aiSummary} />
+  ) : null;
+
+  return <ReportLayoutClient content={content} report={view as unknown as ReportView} alert={review && { ...review, message: message?.content ?? null }}
     qualification={qualification} />;
 }

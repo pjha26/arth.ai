@@ -1,0 +1,134 @@
+.review.page { max-width: 62rem; }
+.review :is(section, form) {
+  border: 0;
+  border-bottom: 1px solid var(--ui-rule);
+  margin-top: 0;
+  padding: var(--ui-space-5) 0;
+  background: transparent;
+}
+.review :is(section, form) h2 { font: 600 var(--ui-type-section)/1.45 var(--ui-sans); letter-spacing: -.015em; }
+.review :is(select, textarea) { background: var(--ui-sheet); color: var(--ui-ink); border-color: var(--ui-input-rule); width: 100%; }
+.review :is(label, fieldset, form) { min-width: 0; }
+.review fieldset { border-color: var(--ui-rule); }
+.review details { padding: var(--ui-space-3); }
+.review summary { color: var(--ui-accent); }
+.page {
+  width: min(calc(100% - var(--ui-space-6)), 77rem);
+  margin-inline: auto;
+  padding-block: var(--ui-space-6);
+  font: 400 var(--ui-type-body)/1.6 var(--ui-sans);
+  color: var(--ui-ink);
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.heading, .actions, .chat header, .citation, .reader nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-2) var(--ui-space-4);
+}
+.heading, .chat header { justify-content: space-between; }
+.heading { padding-bottom: var(--ui-space-4); border-bottom: 1px solid var(--ui-rule); }
+.heading h1 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 600; line-height: 1.25; letter-spacing: -.03em; }
+.heading a:hover, .reader a:hover, .chat button:hover { text-decoration-thickness: 2px; }
+.focus, .note, .actions, .citation, .reader nav, .chat { font-size: var(--ui-type-base); }
+.focus { font-weight: 600; color: var(--ui-accent); margin-bottom: var(--ui-space-1); }
+.focus a:hover { text-decoration: underline; }
+.note, .citation span { color: var(--ui-muted); }
+.page > .reader, .split { margin-top: var(--ui-space-5); }
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(20rem, 32%, 25rem);
+  align-items: start;
+  gap: clamp(var(--ui-space-5), 4cqi, var(--ui-space-7));
+}
+.reader { max-width: 72ch; min-width: 0; margin-inline: auto; }
+.reader h2, .chat h2 { font-size: var(--ui-type-section); font-weight: 600; letter-spacing: -.015em; }
+.reader h3 { font-size: var(--ui-type-body); font-weight: 600; line-height: 1.5; }
+.reader :is(h2, h3) + p { margin-top: var(--ui-space-2); }
+.reader nav { margin-top: var(--ui-space-4); column-gap: var(--ui-space-5); }
+.reader nav a { color: var(--ui-accent); padding-block: var(--ui-space-2); text-decoration: underline; text-underline-offset: 3px; }
+.reader section { scroll-margin-top: var(--ui-space-4); }
+.reader section + section, .reader nav + section {
+  margin-top: var(--ui-space-5);
+  padding-top: var(--ui-space-4);
+  border-top: 1px solid var(--ui-input-rule);
+}
+.reader ol { counter-reset: item; }
+.reader li { position: relative; padding: var(--ui-space-4) 0 var(--ui-space-4) var(--ui-space-6); }
+.reader li + li { border-top: 1px solid var(--ui-rule); }
+.reader li::before {
+  counter-increment: item;
+  content: counter(item, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: var(--ui-space-4);
+  color: var(--ui-muted);
+  font: 500 var(--ui-type-sm)/1.8 var(--ui-mono);
+}
+.reader blockquote {
+  margin-block: var(--ui-space-3);
+  padding-inline-start: var(--ui-space-4);
+  border-inline-start: 2px solid var(--ui-accent);
+  font: 400 var(--ui-type-section)/1.55 var(--ui-serif);
+  white-space: pre-line;
+}
+.citation { align-items: baseline; gap: var(--ui-space-1) var(--ui-space-3); }
+.citation span { font-size: var(--ui-type-sm); }
+.reader p + .citation { margin-top: var(--ui-space-2); }
+
+.chat {
+  position: sticky;
+  top: var(--ui-space-4);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: calc(100dvh - var(--ui-space-6));
+  border: 1px solid var(--ui-rule);
+  background: var(--ui-sheet);
+  border-radius: var(--ui-radius-lg);
+  scroll-margin-top: var(--ui-space-4);
+}
+.chat header, .chat form, .chat > p { padding: var(--ui-space-3) var(--ui-space-4); }
+.chat header { border-bottom: 1px solid var(--ui-rule); }
+.chat form { border-top: 1px solid var(--ui-rule); }
+.chat form label, .thread h3 { font-weight: 600; }
+.chat form textarea { display: block; margin-block: var(--ui-space-2); resize: vertical; max-height: 20dvh; }
+.chat select { background: var(--ui-sheet); border: 1px solid var(--ui-input-rule); border-radius: var(--ui-radius); min-height: 38px; padding-inline: var(--ui-space-2); }
+.chat form button { margin-inline-start: auto; }
+.thread { min-height: 7rem; max-height: 32rem; overflow-y: auto; padding: var(--ui-space-4); }
+.thread:focus-visible { outline-offset: -3px; }
+.thread article + article { margin-top: var(--ui-space-4); padding-top: var(--ui-space-4); border-top: 1px solid var(--ui-rule); }
+.thread article[data-role="user"] p { white-space: pre-wrap; }
+.thread article[data-role="assistant"] h3 { color: var(--ui-accent); }
+.thread article > * + * { margin-top: var(--ui-space-2); }
+.thread :is(ul, ol) { list-style: revert; padding-left: var(--ui-space-5); }
+.thread :is(pre, table) { display: block; overflow-x: auto; }
+.thread :is(td, th) { border: 1px solid var(--ui-rule); padding: var(--ui-space-1); }
+.thread a { text-decoration: underline; color: var(--ui-accent); }
+.thread > button { text-align: left; margin-top: var(--ui-space-4); }
+.questions { margin-top: var(--ui-space-3); }
+.questions :is(button, summary) {
+  width: 100%;
+  padding-block: var(--ui-space-3);
+  text-align: left;
+  color: var(--ui-accent);
+  border-top: 1px solid var(--ui-rule);
+  cursor: pointer;
+}
+.questions :is(button, summary):hover { background: var(--ui-inset); }
+
+@container (max-width: 54rem) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .chat { position: static; width: 100%; max-width: 72ch; margin-inline: auto; max-height: none; }
+  .thread { max-height: 50dvh; }
+  .chat form textarea, .chat select { font-size: var(--ui-type-body); }
+}
+@media (max-height: 38rem) {
+  .chat { position: static; max-height: none; }
+}
+@container (max-width: 28rem) {
+  .reader li { padding-inline-start: var(--ui-space-5); }
+  .reader blockquote { padding-inline-start: var(--ui-space-3); }
+  .actions { gap: var(--ui-space-2) var(--ui-space-3); }
+}

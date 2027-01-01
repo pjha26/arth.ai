@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { requireStaff } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { INSUFFICIENT_RESEARCH_EVIDENCE, reportSchema } from '@/shared/report.js';
-import { EvidenceRule } from '@/components/EvidenceRule';
+import styles from '@/components/report.module.css';
 import ReviewForm from './ReviewForm';
 
 export default async function ReportQualityPage({ params }: { params: Promise<{ id: string }> }) {
@@ -26,13 +26,12 @@ export default async function ReportQualityPage({ params }: { params: Promise<{ 
   const listedClaims = parsedReport.success ? parsedReport.data.claims : [];
 
   return (
-    <main className="arth-main ui-review">
-      <header className="ui-document-cover">
-        <p className="ui-label">{report.company.name} · {report.personaType}</p>
-        <h1 className="ui-display">Research quality review</h1>
-        <p>Recorded outcome: {actual === 'insufficient-evidence' ? 'Insufficient evidence' : actual === 'generated' ? 'Report generated' : 'Report failed'}</p>
+    <main className={`arth-main ui-review ${styles.page} ${styles.review}`}>
+      <header className={styles.heading}>
+        <div><p className={styles.focus}>{report.company.name} · {report.personaType}</p>
+        <h1 className="arth-page-title">Research quality review</h1></div>
+        <p className={styles.note}>{actual === 'insufficient-evidence' ? 'Insufficient evidence' : actual === 'generated' ? 'Report generated' : 'Report failed'}</p>
       </header>
-      <EvidenceRule />
       <section className="ui-document-section">
         <h2 className="ui-step-title">Prospect challenge</h2>
         <p className="mt-2 whitespace-pre-wrap break-words">{report.lead.painPoints || 'No challenge description recorded.'}</p>

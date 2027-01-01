@@ -280,16 +280,7 @@ html.dark {
 .ui-updates { margin-top: 18px; border-top: 1px solid var(--ui-rule); padding-top: 12px; }
 .ui-updates summary { cursor: pointer; }
 .ui-updates > div { max-height: 180px; overflow: auto; padding: 10px; color: var(--ui-muted); font-size: 13px; }
-.ui-document-links { display: flex; gap: 20px; padding-inline: clamp(16px, 3vw, 36px); border: 1px solid var(--ui-rule); background: var(--ui-sheet); }
-.ui-document-links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--ui-accent); }
+
 .ui-document-section[id] { scroll-margin-top: 15px; }
-.ui-evidence-quote { margin: 12px 0; border-left: 3px solid var(--ui-accent); background: var(--ui-inset); padding: 12px 16px; font: 400 18px/1.5 var(--ui-serif); }
+
 .ui-progress-row[aria-current="step"] { background: var(--ui-inset); border-left: 3px solid var(--ui-accent); padding-inline: 10px; }
-.ui-chat { display: grid; gap: 14px; }
-.ui-chat-thread { max-height: 380px; overflow: auto; display: grid; gap: 10px; }
-.ui-chat-message { max-width: min(90%, 68ch); padding: 12px; overflow-wrap: anywhere; background: var(--ui-inset); border-left: 2px solid var(--ui-rule); }
-.ui-chat-message[data-role="user"] { justify-self: end; border-color: var(--ui-accent); }
-.ui-chat-message > .ui-label { margin-bottom: 5px; color: var(--ui-accent); }
-.ui-chat-message :where(ol, ul) { padding-left: 1.4em; }
-.ui-chat-message a { color: var(--ui-accent); text-decoration: underline; }
-.ui-chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }

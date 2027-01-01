@@ -53,7 +53,7 @@ export default function LeadQualificationForm({ reportId, generationAttempt, sou
     <details className="cr-qualification cr-lead-review">
       <summary>Report-based lead qualification · {decisions.find(item => item.value === review?.decision)?.label ?? 'Awaiting review'}</summary>
       {review && <p>Last reviewed by staff on <time dateTime={review.reviewedAt}>{review.reviewedAt.slice(0, 10)}</time> (UTC)</p>}
-      <form method="post" onSubmit={save}>
+      <form method="post" onSubmit={save} aria-busy={saving}>
         <label>Decision <select name="decision" defaultValue={saved?.decision ?? ''} required disabled={!interactive}>
           <option value="" disabled>Select a decision</option>
           {decisions.map(item => <option key={item.value} value={item.value} disabled={item.value === 'qualified' && !sources.length}>{item.label}</option>)}
