@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { DeskIcon } from "@/components/DeskIcon";
+import styles from "./discovery.module.css";
 import Link from "next/link";
 import type { DiscoveryRecord } from "@/lib/ui-types";
 import { formatDistanceToNow } from "date-fns";
@@ -18,11 +18,14 @@ export default function DiscoverPage() {
   const [shortlistSaving, setShortlistSaving] = useState(false);
   const [shortlistFeedback, setShortlistFeedback] = useState('');
 
-  // Form State
+  const [historyState, setHistoryState] = useState<"loading" | "ready" | "error">("loading");
+  const [pollError, setPollError] = useState<string | null>(null);
+  const [searchError, setSearchError] = useState("");
+
   const [industry, setIndustry] = useState("");
   const [region, setRegion] = useState("");
   const [signal, setSignal] = useState("");
-  
+
   const fetchSearches = async () => {
     try {
       const res = await fetch("/api/discovery");
@@ -30,7 +33,9 @@ export default function DiscoverPage() {
       if (data.success) {
         setSearches(data.data);
       }
+      setHistoryState(data.success ? "ready" : "error");
     } catch (error) {
+      setHistoryState("error");
       console.error(error);
     }
   };
@@ -78,12 +83,16 @@ export default function DiscoverPage() {
         const response = await fetch(`/api/discovery?searchId=${activeSearchId}`, { signal: controller.signal });
         const result = await response.json();
         if (controller.signal.aborted) return;
+        setPollError(result.success ? null : activeSearchId);
         if (result.success) {
           setSearchResult(result.data);
           if (result.data.status === 'completed' || result.data.status === 'failed') return;
         }
       } catch (error) {
-        if (!controller.signal.aborted) console.error(error);
+        if (!controller.signal.aborted) {
+          setPollError(activeSearchId);
+          console.error(error);
+        }
       }
       if (!controller.signal.aborted) timer = setTimeout(poll, 5000);
     }
@@ -98,6 +107,7 @@ export default function DiscoverPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setSearchError("");
     try {
       const res = await fetch("/api/discovery", {
         method: "POST",
@@ -112,10 +122,10 @@ export default function DiscoverPage() {
         setSignal("");
         fetchSearches();
       } else {
-        alert(data.message || "Error starting search");
+        setSearchError(data.message || "Could not start discovery. Check your filters and try again.");
       }
     } catch {
-      alert("Failed to start search");
+      setSearchError("Could not start discovery. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -123,152 +133,160 @@ export default function DiscoverPage() {
 
   const shortlistedCompanyIds = new Set(shortlist?.map(company => company.id));
 
+  const companies = activeSearchData?.companies ?? [];
+  const refreshing = !!activeSearchId && activeSearchId === pollError;
+
   return (
-    <main className="arth-main ui-discovery">
-        
-          <header className="ui-desk-heading">
-            <h1 className="arth-page-title">Lead Discovery</h1>
-            <p className="arth-page-sub">Find companies by industry and region, with an optional website keyword.</p>
-            <Link href="/dashboard/discover/catalogue" className="underline underline-offset-4">Open CSV catalogue</Link>
-          </header>
+    <main className={`arth-main ${styles.page}`}>
+      <header className="ui-desk-heading ui-workspace-heading">
+        <h1 className="arth-page-title">Lead discovery</h1>
+        <Link href="/dashboard/discover/catalogue" className="ui-text-link">Open CSV catalogue</Link>
+      </header>
+      <p className="arth-page-sub">Find companies by industry and location. Eligible matches enter research automatically.</p>
 
-        <div className="ui-discovery-controls">
-          <div className="arth-card">
-            <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>New Discovery Run</h3>
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div>
-                <label htmlFor="discover-industry" className="arth-label">Industry</label>
-                <input id="discover-industry" required type="text" value={industry} onChange={e => setIndustry(e.target.value)} placeholder="e.g. SaaS, Fintech" className="arth-input" />
-              </div>
-              <div>
-                <label htmlFor="discover-region" className="arth-label">Region / City</label>
-                <input id="discover-region" required type="text" value={region} onChange={e => setRegion(e.target.value)} placeholder="e.g. San Francisco, CA" className="arth-input" />
-              </div>
-              <div>
-                <label htmlFor="discover-signal" className="arth-label">Website keyword</label>
-                <input id="discover-signal" type="text" value={signal} onChange={e => setSignal(e.target.value)} placeholder="e.g. hiring" className="arth-input" />
-              </div>
-              <fieldset>
-                <legend className="arth-label">Employee range (optional)</legend>
-                <div className="ui-size-range">
-                  <label className="arth-label">Minimum<input aria-label="Minimum employees" type="number" min="0" value={sizeMin} onChange={e => setSizeMin(e.target.value)} className="arth-input" /></label>
-                  <label className="arth-label">Maximum<input aria-label="Maximum employees" type="number" min="0" value={sizeMax} onChange={e => setSizeMax(e.target.value)} className="arth-input" /></label>
-                </div>
-              </fieldset>
-              <button disabled={loading} type="submit" className="arth-btn-primary" style={{ marginTop: 8, padding: 10, borderRadius: 8, width: '100%', display: 'flex', justifyContent: 'center' }}>
-                {loading ? "Starting..." : "Run Discovery"}
-              </button>
-            </form>
+      <form className={styles.search} onSubmit={handleSubmit} aria-label="Company discovery" aria-busy={loading}>
+        <label htmlFor="discover-industry">Industry
+          <input id="discover-industry" className="ui-input" required value={industry} onChange={e => setIndustry(e.target.value)} />
+        </label>
+        <label htmlFor="discover-region">Region or city
+          <input id="discover-region" className="ui-input" required value={region} onChange={e => setRegion(e.target.value)} />
+        </label>
+        <label htmlFor="discover-signal">Website keyword <span>(optional)</span>
+          <input id="discover-signal" className="ui-input" value={signal} onChange={e => setSignal(e.target.value)} />
+        </label>
+        <fieldset>
+          <legend>Employees <span>(optional)</span></legend>
+          <div className={styles.range}>
+            <input aria-label="Minimum employees" placeholder="Min" type="number" min="0" value={sizeMin} onChange={e => setSizeMin(e.target.value)} className="ui-input" />
+            <input aria-label="Maximum employees" placeholder="Max" type="number" min="0" value={sizeMax} onChange={e => setSizeMax(e.target.value)} className="ui-input" />
           </div>
+        </fieldset>
+        <button className="ui-button" disabled={loading} type="submit">{loading ? "Starting…" : "Run discovery"}</button>
+      </form>
+      {searchError && <p className="ui-error" role="alert">{searchError}</p>}
 
-          <details className="arth-card" open>
-            <summary>Staff shortlist{shortlist && ` (${shortlist.length})`}</summary>
-            {shortlist?.length === 0 && <p className="arth-page-sub">Shortlist a matched company to review it later.</p>}
-            {shortlist && shortlist.length > 0 && <ul style={{ display: 'grid', gap: 8, marginTop: 8, maxHeight: 220, overflowY: 'auto' }}>
-              {shortlist.map(company => <li key={company.id} style={{ display: 'flex', gap: 8, justifyContent: 'space-between', alignItems: 'center' }}>
-                <a href={`https://${company.domain}`} target="_blank" rel="noreferrer">{company.name}</a>
-                <button type="button" className="arth-btn-secondary" aria-label={`Remove ${company.name} from shortlist`} disabled={shortlistSaving} onClick={() => void changeShortlist(company.id)}>Remove</button>
-              </li>)}
-            </ul>}
-            <p role="status">{shortlistFeedback}</p>
-          </details>
+      <div className={styles.workspace}>
+        <section className={styles.history} aria-labelledby="history-title">
+          <h2 id="history-title">Recent searches</h2>
+          {historyState === "loading" && <p role="status">Loading searches…</p>}
+          {historyState === "error" && <p role="alert" className="ui-error">Could not refresh searches. Reload to try again.</p>}
+          {historyState === "ready" && !searches.length && <p>No searches yet.</p>}
+          <ul>
+            {searches.map(search => (
+              <li key={search.id}>
+                <button type="button" data-search-id={search.id} aria-controls="discovery-results"
+                  aria-pressed={activeSearchId === search.id} onClick={() => setActiveSearchId(search.id)}>
+                  <strong>{search.industry} in {search.region}</strong>
+                  <span>
+                    <time dateTime={search.createdAt}>{formatDistanceToNow(new Date(search.createdAt), { addSuffix: true })}</time>
+                    <span>{activeSearchData?.id === search.id ? activeSearchData.status : search.status}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-          <div className="arth-card" style={{ flex: 1, overflowY: 'auto' }}>
-             <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 16 }}>Recent Searches</h3>
-             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-               {searches.map(s => (
-                 <button type="button" key={s.id} data-search-id={s.id} onClick={() => setActiveSearchId(s.id)} style={{ textAlign: 'left', padding: 12, border: '1px solid var(--c-border)', borderRadius: 8, cursor: 'pointer', background: activeSearchId === s.id ? 'var(--c-accent-light)' : 'transparent', transition: 'background 0.2s' }}>
-                   <span style={{ display: 'block', fontSize: 13, fontWeight: 500, color: 'var(--c-heading)' }}>{s.industry} in {s.region}</span>
-                   <span style={{ fontSize: 11, color: 'var(--c-muted)', display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
-                     <span>{formatDistanceToNow(new Date(s.createdAt))} ago</span>
-                     <span style={{ color: s.status === 'completed' ? 'var(--c-success)' : 'var(--c-accent)' }}>{s.status}</span>
-                   </span>
-                 </button>
-               ))}
-             </div>
+        <section id="discovery-results" className={styles.results} aria-label="Discovery results">
+          <div className={styles.resultHeading}>
+            <h2>{activeSearchData ? `${activeSearchData.industry} in ${activeSearchData.region}` : "Search results"}</h2>
+            {activeSearchData && <p role="status">
+              <strong className={styles.status} data-state={activeSearchData.status}>{activeSearchData.status}</strong>
+              {" · "}{companies.length} {companies.length === 1 ? "company" : "companies"}
+            </p>}
           </div>
-        </div>
-
-        {/* Right Column: Results */}
-        <section className="ui-discovery-results" aria-label="Discovery results">
-          {activeSearchData ? (
-             <div style={{ padding: 24, display: 'flex', flexDirection: 'column', height: '100%' }}>
-               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                 <div>
-                   <h2 style={{ fontSize: 20, fontWeight: 600, color: 'var(--c-heading)' }}>Results: {activeSearchData.industry} in {activeSearchData.region}</h2>
-                   <div style={{ fontSize: 13, color: 'var(--c-muted)', marginTop: 4 }}>
-                     Status: <strong style={{ color: activeSearchData.status === 'completed' ? 'var(--c-success)' : 'var(--c-accent)' }}>{activeSearchData.status}</strong>
-                     &nbsp;&nbsp;•&nbsp;&nbsp;Found: {activeSearchData.companies?.length || 0} companies
-                   </div>
-                 </div>
-                 {['pending', 'processing'].includes(activeSearchData.status) && <div className="arth-status-pill arth-status-processing"><span className="dot pulse"></span>Discovering...</div>}
-               </div>
-
-               <div style={{ flex: 1, overflowY: 'auto', paddingRight: 8 }}>
-                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                   {activeSearchData.companies?.map((company) => (
-                     <div key={company.id} className="arth-lead-row" style={{ cursor: 'default' }}>
-                       <div className="arth-lead-avatar">
-                         <img src={`https://www.google.com/s2/favicons?domain=${company.domain || 'google.com'}&sz=64`} alt="" />
-                       </div>
-                       
-                       <div className="arth-lead-main-info" style={{ minWidth: 200 }}>
-                         <div className="arth-lead-name" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                           {company.name}
-                           {company.domain && <a href={`https://${company.domain}`} aria-label={`Open ${company.name} website`} target="_blank" rel="noreferrer" style={{ color: 'var(--c-muted)', fontSize: 14 }}><DeskIcon name="open_in_new" style={{ fontSize: 14 }} /></a>}
-                         </div>
-                         <div className="arth-lead-meta">{company.domain} • via {company.source.replace('_', ' ')}</div>
-                       </div>
-
-                       <div className="arth-lead-tags" style={{ flex: 1, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                          {company.confidenceTier === 'verified' && <div className="arth-tag-persona" style={{ background: '#EBF5E8', color: '#3E7A2E', border: '1px solid #C3E2BB' }}>Verified</div>}
-                          {company.confidenceTier === 'likely' && <div className="arth-tag-persona" style={{ background: '#FFF7E6', color: '#D48806', border: '1px solid #FFE58F' }}>Likely</div>}
-                          {company.confidenceTier === 'unconfirmed' && <div className="arth-tag-persona" style={{ background: '#F8F9FA', color: '#6C757D', border: '1px solid #DEE2E6' }}>Unconfirmed</div>}
-                          
-                          {company.status === 'queued' && <div className="arth-tag-persona" style={{ background: '#E8F4FD', color: '#0284C7', border: '1px solid #BAE6FD' }}>Auto-Queued ⚡</div>}
-                          {company.status === 'filtered_out' && <div className="arth-tag-persona" style={{ background: '#F1F5F9', color: '#64748B', border: '1px solid #CBD5E1' }}>Filtered Out</div>}
-
-                          {company.fitReasons && company.fitReasons.map((r: string, i: number) => (
-                            <span key={i} style={{ fontSize: 10, padding: '2px 6px', background: 'var(--c-border)', borderRadius: 4, color: 'var(--c-text)' }}>{r}</span>
-                          ))}
-                       </div>
-
-                       <div style={{ textAlign: 'right', minWidth: 80 }}>
-                         <div style={{ fontSize: 11, color: 'var(--c-muted)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Fit Score</div>
-                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                           <div style={{ flex: 1, height: 6, background: 'var(--c-border)', borderRadius: 99, overflow: 'hidden' }}>
-                             <div style={{ height: '100%', width: `${(company.fitScore || 0) * 100}%`, background: (company.fitScore || 0) >= 0.6 ? 'var(--c-success)' : 'var(--c-muted)' }} />
-                           </div>
-                           <span style={{ fontSize: 13, fontWeight: 600 }}>{((company.fitScore || 0) * 100).toFixed(0)}</span>
-                         </div>
-                       </div>
-                       
-                       {company.status === 'researched' || company.status === 'queued' ? (
-                         <div style={{ marginLeft: 16, display: 'grid', gap: 6 }}>
-                           <Link href="/dashboard" className="arth-icon-btn" aria-label="View reports"><DeskIcon name="analytics" /></Link>
-                           {company.companyId && <button type="button" className="arth-btn-secondary"
-                             aria-label={`Shortlist ${company.name}`}
-                             disabled={!shortlist || shortlistSaving || shortlistedCompanyIds.has(company.companyId)}
-                             onClick={() => { if (company.companyId) void changeShortlist(company.companyId, company.id); }}>
-                             {shortlistedCompanyIds.has(company.companyId) ? 'Shortlisted' : 'Shortlist'}
-                           </button>}
-                         </div>
-                       ) : <div style={{ width: 44, marginLeft: 16 }} />}
-                     </div>
-                   ))}
-                   
-                   {activeSearchData.companies?.length === 0 && activeSearchData.status === 'completed' && (
-                     <div style={{ padding: 40, textAlign: 'center', color: 'var(--c-muted)' }}>No companies found matching the criteria.</div>
-                   )}
-                 </div>
-               </div>
-             </div>
+          {refreshing && <p role="alert" className="ui-error">Could not refresh these results. Retrying automatically.</p>}
+          {!activeSearchId ? (
+            <p className={styles.empty}>Run a search or choose a recent search to compare companies.</p>
+          ) : !activeSearchData ? (
+            !refreshing && <p className={styles.empty} role="status">Loading results…</p>
+          ) : activeSearchData.status === "failed" ? (
+            <p className="ui-error" role="alert">This search failed. Check the filters and run discovery again.</p>
+          ) : !companies.length ? (
+            <p className={styles.empty}>{activeSearchData.status === "completed"
+              ? "No companies found. Try a broader location or remove an optional filter."
+              : "Checking company listings and websites…"}</p>
           ) : (
-            <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--c-muted)' }}>
-              Select a search from the left or run a new discovery.
-            </div>
+            <>
+              <p className={styles.note}>Fit checks the company’s identity and your search criteria. It does not predict a sale.</p>
+              <table className={styles.table}>
+                <caption className="sr-only">Companies found for {activeSearchData.industry} in {activeSearchData.region}</caption>
+                <thead><tr>
+                  <th scope="col">Company</th><th scope="col">Source</th><th scope="col">Fit</th>
+                  <th scope="col">Research</th><th scope="col">Shortlist</th>
+                </tr></thead>
+                <tbody>
+                  {companies.map(company => {
+                    const eligible = company.status === "researched" || company.status === "queued";
+                    const saved = !!company.companyId && shortlistedCompanyIds.has(company.companyId);
+                    return (
+                      <tr key={company.id}>
+                        <th scope="row">
+                          {company.domain ? (
+                            <a href={`https://${company.domain}`} target="_blank" rel="noreferrer" className="ui-text-link">
+                              {company.name}
+                            </a>
+                          ) : company.name}
+                          {company.domain && <small>{company.domain}</small>}
+                        </th>
+                        <td data-label="Source">
+                          <div>{company.source === "google_places" ? "Google Places" : company.source.replaceAll("_", " ")}
+                            <small className={styles.status} data-state={company.confidenceTier}>{company.confidenceTier}</small>
+                          </div>
+                        </td>
+                        <td data-label="Fit">
+                          <div>
+                            {company.fitScore == null ? "Not scored" : `${Math.round(company.fitScore * 100)} / 100`}
+                            {!!company.fitReasons?.length && (
+                              <details>
+                                <summary>Why this score<span className="sr-only"> for {company.name}</span></summary>
+                                <ul>{company.fitReasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
+                              </details>
+                            )}
+                          </div>
+                        </td>
+                        <td data-label="Research">
+                          <div>
+                            <span className={styles.status} data-state={company.status}>{company.status.replaceAll("_", " ")}</span>
+                            {eligible && <Link href="/dashboard" className="ui-text-link">View reports</Link>}
+                          </div>
+                        </td>
+                        <td data-label="Shortlist">
+                          {eligible && company.companyId && !saved && activeSearchData.status !== "completed" ? (
+                            "Available when search finishes"
+                          ) : eligible && company.companyId ? (
+                            <button className="ui-button ui-button-secondary" type="button"
+                              aria-label={`${saved ? "Shortlisted" : "Shortlist"} ${company.name}`}
+                              disabled={!shortlist || shortlistSaving || saved}
+                              onClick={() => { if (company.companyId) void changeShortlist(company.companyId, company.id); }}>
+                              {saved ? "Shortlisted" : "Shortlist"}
+                            </button>
+                          ) : "Unavailable"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </>
           )}
         </section>
+
+        <section className={styles.shortlist} aria-labelledby="shortlist-title" aria-busy={shortlistSaving}>
+          <h2 id="shortlist-title">Staff shortlist{shortlist && ` (${shortlist.length})`}</h2>
+          <p role="status">{shortlistSaving ? "Saving shortlist…" : shortlistFeedback || (!shortlist ? "Loading shortlist…" : "")}</p>
+          {shortlist?.length === 0 && <p>Shortlist a match to keep it here for review.</p>}
+          {!!shortlist?.length && (
+            <ul>{shortlist.map(company => (
+              <li key={company.id}>
+                <a className="ui-text-link" href={`https://${company.domain}`} target="_blank" rel="noreferrer">{company.name}</a>
+                <button type="button" className="ui-text-link" aria-label={`Remove ${company.name} from shortlist`}
+                  disabled={shortlistSaving} onClick={() => void changeShortlist(company.id)}>Remove</button>
+              </li>
+            ))}</ul>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

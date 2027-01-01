@@ -293,4 +293,3 @@ html.dark {
 .ui-chat-message :where(ol, ul) { padding-left: 1.4em; }
 .ui-chat-message a { color: var(--ui-accent); text-decoration: underline; }
 .ui-chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
-.ui-size-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
